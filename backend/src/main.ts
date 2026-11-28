@@ -122,12 +122,8 @@ async function bootstrap() {
 			}),
 		);
 
-		const listenHost = appConfig.app.listenHost;
-		if (listenHost) {
-			await app.listen(3000, listenHost);
-		} else {
-			await app.listen(3000);
-		}
+		// The API listens only on the loopback interface. Clients must use nginx, which proxies `/api` to this port.
+		await app.listen(3000, '127.0.0.1');
 	} catch (e) {
 		console.error(`Failed to initialize, due to ${e}`);
 		process.exit(1);
