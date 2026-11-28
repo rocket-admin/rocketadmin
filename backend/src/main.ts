@@ -122,7 +122,12 @@ async function bootstrap() {
 			}),
 		);
 
-		await app.listen(3000);
+		const listenHost = appConfig.app.listenHost;
+		if (listenHost) {
+			await app.listen(3000, listenHost);
+		} else {
+			await app.listen(3000);
+		}
 	} catch (e) {
 		console.error(`Failed to initialize, due to ${e}`);
 		process.exit(1);

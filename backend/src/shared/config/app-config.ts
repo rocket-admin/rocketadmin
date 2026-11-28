@@ -26,6 +26,7 @@ export interface AuthConfig {
 
 export interface AppSectionConfig {
 	port: number;
+	listenHost: string | null;
 	globalPrefix: string;
 	logLevel: string;
 	domainAddress: string;
@@ -149,6 +150,9 @@ export class AppConfig {
 
 		this.app = Object.freeze({
 			port: readInt('PORT') ?? DEFAULT_PORT,
+			// The address of the API server. The Docker image sets `127.0.0.1` for self-hosted mode, so only nginx can connect.
+			// Without a value, the server listens on all interfaces.
+			listenHost: readString('BACKEND_LISTEN_HOST'),
 			globalPrefix: readString('GLOBAL_PREFIX') ?? DEFAULT_GLOBAL_PREFIX,
 			logLevel: readString('LOG_LEVEL') ?? DEFAULT_LOG_LEVEL,
 			domainAddress: readString('APP_DOMAIN_ADDRESS') ?? DEFAULT_APP_DOMAIN_ADDRESS,
