@@ -116,6 +116,8 @@ export class MockBackend {
 
 		// --- Self-hosted setup and authentication
 		this.on('GET', '/selfhosted/is-configured', () => ({ isConfigured: s.configured }));
+		// The app asks for a header login at start when it has no session. The mock acts as an instance without it.
+		this.on('POST', '/selfhosted/header-login', () => reply(404, { message: 'Header authentication is not enabled' }));
 		this.on('POST', '/selfhosted/initial-user', ({ body }) => {
 			s.configured = true;
 			s.user.email = body.email;

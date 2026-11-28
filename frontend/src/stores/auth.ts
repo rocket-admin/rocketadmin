@@ -104,6 +104,28 @@ export const useAuthStore = defineStore('auth', () => {
 		return false;
 	}
 
+	/**
+	 * Self-hosted only. A trusted proxy, for example Tailscale Serve, can sign the user in with a
+	 * request header. The backend changes that header into a session cookie. The call runs once at
+	 * start when no session exists. It shows no error, because most instances do not enable it.
+	 */
+	async function tryHeaderLogin(): Promise<boolean> {
+		if (environment.saas) return false;
+		let response: AuthResponse;
+		try {
+			response = await api.post<AuthResponse>('/selfhosted/header-login', undefined, { notify: false });
+		} catch {
+			return false;
+		}
+		if (response?.isTemporary || !response?.expires) return false;
+		const expiration = new Date(response.expires);
+		if (Number.isNaN(expiration.getTime())) return false;
+		localStorage.setItem(TOKEN_EXPIRATION_KEY, expiration.toISOString());
+		setAuthenticated(true);
+		scheduleExpiry(expiration);
+		return true;
+	}
+
 	function clearSession(): void {
 		if (expiryTimer) clearTimeout(expiryTimer);
 		expiryTimer = null;
@@ -196,6 +218,7 @@ export const useAuthStore = defineStore('auth', () => {
 		setAuthenticated,
 		startSession,
 		restoreSession,
+		tryHeaderLogin,
 		clearSession,
 		loginUser,
 		loginWith2FA,

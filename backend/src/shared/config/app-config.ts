@@ -19,6 +19,7 @@ export interface AuthConfig {
 	microserviceJwtSecret: string | null;
 	basicAuthLogin: string | null;
 	basicAuthPassword: string | null;
+	trustedAuthHeader: string | null;
 }
 
 export interface AppSectionConfig {
@@ -135,6 +136,9 @@ export class AppConfig {
 			microserviceJwtSecret: readString('MICROSERVICE_JWT_SECRET'),
 			basicAuthLogin: readString('BASIC_AUTH_LOGIN'),
 			basicAuthPassword: readString('BASIC_AUTH_PWD'),
+			// The name of a request header that carries the email of a user that a trusted proxy signed in.
+			// Node.js gives header names in lower case.
+			trustedAuthHeader: readString('TRUSTED_AUTH_HEADER')?.trim().toLowerCase() || null,
 		});
 
 		this.app = Object.freeze({
@@ -243,17 +247,25 @@ export class AppConfig {
 		}
 	}
 
+	/** The absolute path of the PGlite data directory, or null when the app uses `DATABASE_URL`. */
+	public resolvePgliteDataDir(): string | null {
+		const pgLiteFolderPath = this.db.pgliteFolderPath;
+		if (!pgLiteFolderPath) {
+			return null;
+		}
+		const fullPath = this.isTest
+			? path.join(process.cwd(), ...pgLiteFolderPath.split('/'))
+			: path.join(__dirname, '..', '..', '..', pgLiteFolderPath);
+		return path.resolve(fullPath);
+	}
+
 	public getTypeOrmConfig(): DataSourceOptions {
 		let pgLiteDriver = null;
 		let connectionParams = {};
 
-		const pgLiteFolderPath = this.db.pgliteFolderPath;
-		if (pgLiteFolderPath && pgLiteFolderPath.length > 0) {
-			const fullPath = this.isTest
-				? path.join(process.cwd(), ...pgLiteFolderPath.split('/'))
-				: path.join(__dirname, '..', '..', '..', pgLiteFolderPath);
-			console.info('\nPg Lite Folder Patch: ', pgLiteFolderPath, '\n');
-			const resolvedPath = path.resolve(fullPath);
+		const resolvedPath = this.resolvePgliteDataDir();
+		if (resolvedPath) {
+			console.info('\nPg Lite Folder Patch: ', this.db.pgliteFolderPath, '\n');
 			try {
 				fs.accessSync(resolvedPath, fs.constants.F_OK);
 				console.log('PGLite directory exists');
@@ -269,7 +281,7 @@ export class AppConfig {
 
 			pgLiteDriver = new PGliteDriver({
 				extensions: { uuid_ossp },
-				dataDir: path.resolve(resolvedPath),
+				dataDir: resolvedPath,
 			}).driver;
 		} else {
 			if (!this.db.databaseUrl) {

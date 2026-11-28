@@ -100,4 +100,26 @@ describe('auth store', () => {
 		expect(auth.isAuthenticated).toBe(false);
 		expect(push).toHaveBeenCalledWith('/login');
 	});
+	it('signs in through a trusted proxy header without a redirect', async () => {
+		const expires = inAnHour();
+		post.mockResolvedValueOnce({ expires, isTemporary: false });
+		const auth = useAuthStore();
+
+		await expect(auth.tryHeaderLogin()).resolves.toBe(true);
+
+		expect(post).toHaveBeenCalledWith('/selfhosted/header-login', undefined, { notify: false });
+		expect(localStorage.getItem(TOKEN_EXPIRATION_KEY)).toBe(expires);
+		expect(auth.isAuthenticated).toBe(true);
+		expect(push).not.toHaveBeenCalled();
+	});
+
+	it('stays signed out when header login is off or refused', async () => {
+		post.mockRejectedValueOnce(Object.assign(new Error('Not found'), { status: 404 }));
+		const auth = useAuthStore();
+
+		await expect(auth.tryHeaderLogin()).resolves.toBe(false);
+
+		expect(auth.isAuthenticated).toBe(false);
+		expect(localStorage.getItem(TOKEN_EXPIRATION_KEY)).toBeNull();
+	});
 });

@@ -1,13 +1,35 @@
-import { Body, Controller, Get, HttpStatus, Inject, Post, Put, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+	Body,
+	Controller,
+	ForbiddenException,
+	Get,
+	HttpStatus,
+	Inject,
+	NotFoundException,
+	Post,
+	Put,
+	Req,
+	Res,
+	UseGuards,
+	UseInterceptors,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { Request, Response } from 'express';
 import { UseCaseType } from '../common/data-injection.tokens.js';
 import { SlugUuid } from '../decorators/slug-uuid.decorator.js';
 import { UserId } from '../decorators/user-id.decorator.js';
 import { SimpleFoundUserInfoDs } from '../entities/user/dto/found-user.dto.js';
+import { ITokenExp, TokenExpDs } from '../entities/user/utils/generate-gwt-token.js';
+import { getCookieDomainOptions } from '../entities/user/utils/get-cookie-domain-options.js';
 import { InTransactionEnum } from '../enums/in-transaction.enum.js';
+import { Messages } from '../exceptions/text/messages.js';
 import { CompanyAdminGuard } from '../guards/company-admin.guard.js';
+import { isTest } from '../helpers/app/is-test.js';
+import { Constants } from '../helpers/constants/constants.js';
 import { SentryInterceptor } from '../interceptors/sentry.interceptor.js';
 import { SuccessResponse } from '../microservices/saas-microservice/data-structures/common-responce.ds.js';
+import { appConfig } from '../shared/config/app-config.js';
 import { CreateInitialUserDto } from './application/dto/create-initial-admin-user.dto.js';
 import { UpdateUserEmailAsAdminDto } from './application/dto/update-user-email-as-admin.dto.js';
 import { UpdateUserPasswordAsAdminDto } from './application/dto/update-user-password-as-admin.dto.js';
@@ -15,6 +37,7 @@ import { IsConfiguredRo } from './application/responce-objects/is-configured.ro.
 import {
 	ICreateInitialUserUseCase,
 	IIsConfiguredUseCase,
+	ITrustedHeaderLoginUseCase,
 	IUpdateUserEmailAsAdminUseCase,
 	IUpdateUserPasswordAsAdminUseCase,
 } from './application/use-cases/selfhosted-use-cases.interfaces.js';
@@ -32,6 +55,8 @@ export class SelfHostedOperationsController {
 		private readonly updateUserPasswordAsAdminUseCase: IUpdateUserPasswordAsAdminUseCase,
 		@Inject(UseCaseType.SELFHOSTED_UPDATE_USER_EMAIL)
 		private readonly updateUserEmailAsAdminUseCase: IUpdateUserEmailAsAdminUseCase,
+		@Inject(UseCaseType.TRUSTED_HEADER_LOGIN)
+		private readonly trustedHeaderLoginUseCase: ITrustedHeaderLoginUseCase,
 	) {}
 
 	@Get('/is-configured')
@@ -59,6 +84,51 @@ export class SelfHostedOperationsController {
 	})
 	public async createInitialUser(@Body() createInitialUserDto: CreateInitialUserDto): Promise<SimpleFoundUserInfoDs> {
 		return await this.createInitialUserUseCase.execute(createInitialUserDto, InTransactionEnum.OFF);
+	}
+
+	// The frontend calls this route at start when it has no session. A trusted proxy, for example
+	// Tailscale Serve, puts the email of the user in the header that `TRUSTED_AUTH_HEADER` names.
+	@Post('/header-login')
+	@Throttle({ default: { limit: isTest() ? 200 : 30, ttl: 60000 } })
+	@ApiOperation({ summary: 'Sign in with the user email from a trusted proxy header (self-hosted only)' })
+	@ApiResponse({ status: HttpStatus.CREATED, description: 'Signed in.', type: TokenExpDs })
+	@ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Header authentication is not enabled' })
+	@ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'No header, or no matching user' })
+	public async headerLogin(
+		@Req() request: Request,
+		@Res({ passthrough: true }) response: Response,
+	): Promise<ITokenExp> {
+		const headerName = appConfig.auth.trustedAuthHeader;
+		if (!headerName) {
+			throw new NotFoundException(Messages.TRUSTED_HEADER_LOGIN_DISABLED);
+		}
+		const rawValue = request.headers[headerName];
+		const email = (Array.isArray(rawValue) ? rawValue[0] : rawValue)?.trim();
+		if (!email) {
+			throw new ForbiddenException(Messages.TRUSTED_HEADER_MISSING);
+		}
+
+		const tokenInfo = await this.trustedHeaderLoginUseCase.execute(
+			{
+				email,
+				ipAddress: (request.headers['x-forwarded-for'] as string) || request.ip,
+				userAgent: request.headers['user-agent'] as string,
+			},
+			InTransactionEnum.OFF,
+		);
+
+		response.cookie(Constants.JWT_COOKIE_KEY_NAME, tokenInfo.token, {
+			httpOnly: true,
+			secure: true,
+			expires: tokenInfo.exp,
+			...getCookieDomainOptions(request.hostname),
+		});
+		response.cookie(Constants.ROCKETADMIN_AUTHENTICATED_COOKIE, tokenInfo.exp.getTime(), {
+			httpOnly: false,
+			expires: tokenInfo.exp,
+			...getCookieDomainOptions(request.hostname),
+		});
+		return { expires: tokenInfo.exp, isTemporary: tokenInfo.isTemporary };
 	}
 
 	// Plan 15 Phase 6 (rev 5): admin-managed replacement for the email-based password

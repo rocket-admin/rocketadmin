@@ -87,6 +87,8 @@
 		"otplib": "^13.6.0",
 		"p-queue": "10.0.0",
 		"pg-connection-string": "^2.14.1",
+		"pglite-pg17": "npm:@electric-sql/pglite@0.4.6",
+		"pglite-tools-pg17": "npm:@electric-sql/pglite-tools@0.3.6",
 		"qrcode": "^1.5.4",
 		"reflect-metadata": "0.2.2",
 		"rimraf": "6.1.4",
