@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
 	Body,
 	Controller,
@@ -41,6 +42,9 @@ import {
 	IUpdateUserEmailAsAdminUseCase,
 	IUpdateUserPasswordAsAdminUseCase,
 } from './application/use-cases/selfhosted-use-cases.interfaces.js';
+
+/** The header that carries `TRUSTED_AUTH_PROXY_SECRET`. Node.js gives header names in lower case. */
+export const TRUSTED_PROXY_SECRET_HEADER = 'x-rocketadmin-proxy-secret';
 
 @UseInterceptors(SentryInterceptor)
 @Controller('selfhosted')
@@ -102,8 +106,11 @@ export class SelfHostedOperationsController {
 		if (!headerName) {
 			throw new NotFoundException(Messages.TRUSTED_HEADER_LOGIN_DISABLED);
 		}
-		const rawValue = request.headers[headerName];
-		const email = (Array.isArray(rawValue) ? rawValue[0] : rawValue)?.trim();
+		const proxySecret = appConfig.auth.trustedAuthProxySecret;
+		if (proxySecret && !isSameSecret(readHeader(request, TRUSTED_PROXY_SECRET_HEADER), proxySecret)) {
+			throw new ForbiddenException(Messages.TRUSTED_HEADER_PROXY_SECRET_INVALID);
+		}
+		const email = readHeader(request, headerName);
 		if (!email) {
 			throw new ForbiddenException(Messages.TRUSTED_HEADER_MISSING);
 		}
@@ -111,6 +118,7 @@ export class SelfHostedOperationsController {
 		const tokenInfo = await this.trustedHeaderLoginUseCase.execute(
 			{
 				email,
+				autoCreateUsers: appConfig.auth.trustedAuthAutoCreateUsers,
 				ipAddress: (request.headers['x-forwarded-for'] as string) || request.ip,
 				userAgent: request.headers['user-agent'] as string,
 			},
@@ -174,4 +182,18 @@ export class SelfHostedOperationsController {
 			InTransactionEnum.OFF,
 		);
 	}
+}
+
+function readHeader(request: Request, name: string): string | undefined {
+	const rawValue = request.headers[name];
+	return (Array.isArray(rawValue) ? rawValue[0] : rawValue)?.trim() || undefined;
+}
+
+/** Compares in constant time. The hashes have the same length, so `timingSafeEqual` accepts them. */
+function isSameSecret(received: string | undefined, expected: string): boolean {
+	if (!received) {
+		return false;
+	}
+	const hash = (value: string) => createHash('sha256').update(value).digest();
+	return timingSafeEqual(hash(received), hash(expected));
 }

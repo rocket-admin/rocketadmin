@@ -399,6 +399,10 @@ export const Messages = {
 	TRUSTED_HEADER_USER_NOT_FOUND:
 		'No RocketAdmin user has the email from the authentication header. Ask an administrator to invite you',
 	TRUSTED_HEADER_AMBIGUOUS_USER: 'More than one RocketAdmin user has the email from the authentication header',
+	TRUSTED_HEADER_PROXY_SECRET_INVALID: 'The request did not come from the trusted authentication proxy',
+	TRUSTED_HEADER_INVALID_EMAIL: 'The authentication header does not contain a valid email',
+	TRUSTED_HEADER_NO_SINGLE_COMPANY:
+		'RocketAdmin cannot add the user automatically, because the instance has more than one company',
 	TRUSTED_HEADER_OTP_ENABLED: 'Two-factor authentication is enabled for this user. Sign in with the password',
 	ENDPOINT_NOT_AVAILABLE_IN_THIS_MODE: 'This endpoint is not available in the current mode',
 };

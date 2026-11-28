@@ -20,6 +20,8 @@ export interface AuthConfig {
 	basicAuthLogin: string | null;
 	basicAuthPassword: string | null;
 	trustedAuthHeader: string | null;
+	trustedAuthProxySecret: string | null;
+	trustedAuthAutoCreateUsers: boolean;
 }
 
 export interface AppSectionConfig {
@@ -139,6 +141,10 @@ export class AppConfig {
 			// The name of a request header that carries the email of a user that a trusted proxy signed in.
 			// Node.js gives header names in lower case.
 			trustedAuthHeader: readString('TRUSTED_AUTH_HEADER')?.trim().toLowerCase() || null,
+			// When you set this value, the proxy must send it in the `X-RocketAdmin-Proxy-Secret` header.
+			trustedAuthProxySecret: readString('TRUSTED_AUTH_PROXY_SECRET') || null,
+			// When this value is true, a header sign-in with an unknown email makes a new user.
+			trustedAuthAutoCreateUsers: readString('TRUSTED_AUTH_AUTO_CREATE_USERS')?.trim().toLowerCase() === 'true',
 		});
 
 		this.app = Object.freeze({
