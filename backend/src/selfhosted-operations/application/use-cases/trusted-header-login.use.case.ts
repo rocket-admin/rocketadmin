@@ -24,6 +24,18 @@ import { ITrustedHeaderLoginUseCase } from './selfhosted-use-cases.interfaces.js
  * does not ask for the second factor.
  * Refusals are 403, not 401, because the frontend goes to the login page after each 401.
  */
+/**
+ * The queue of user creations in this process. Two parallel sign-ins can both find no user.
+ * Without the queue, both can make a user, and both can become the first administrator.
+ */
+let creationQueue: Promise<unknown> = Promise.resolve();
+
+function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+	const result = creationQueue.then(task);
+	creationQueue = result.catch(() => undefined);
+	return result;
+}
+
 @Injectable()
 export class TrustedHeaderLoginUseCase
 	extends AbstractUseCase<TrustedHeaderLoginDs, IToken>
@@ -72,7 +84,7 @@ export class TrustedHeaderLoginUseCase
 				await this.recordAudit(email, null, SignInStatusEnum.FAILED, ipAddress, userAgent, Messages.USER_NOT_FOUND);
 				throw new ForbiddenException(Messages.TRUSTED_HEADER_USER_NOT_FOUND);
 			}
-			user = await this.createUser(email, ipAddress, userAgent);
+			user = await runExclusive(() => this.findOrCreateUser(email, ipAddress, userAgent));
 		}
 
 		if (user.suspended) {
@@ -101,8 +113,14 @@ export class TrustedHeaderLoginUseCase
 	 * The new user joins that company with the `USER` role and no groups.
 	 * The user sees no connection until an administrator adds the user to a group. When the instance has no users, the new user
 	 * becomes the administrator of a new company, the same as `/selfhosted/initial-user`.
+	 * Call it only through `runExclusive`, so the user and company counts stay correct.
 	 */
-	private async createUser(email: string, ipAddress?: string, userAgent?: string): Promise<UserEntity> {
+	private async findOrCreateUser(email: string, ipAddress?: string, userAgent?: string): Promise<UserEntity> {
+		// A parallel request can make the user while this request waits in the queue.
+		const [existingUser] = await this._dbContext.userRepository.findAllUsersWithEmail(email);
+		if (existingUser) {
+			return existingUser;
+		}
 		const companies = await this._dbContext.companyInfoRepository.find({ take: 2 });
 		const userCount = await this._dbContext.userRepository.count();
 		const isFirstUser = userCount === 0;

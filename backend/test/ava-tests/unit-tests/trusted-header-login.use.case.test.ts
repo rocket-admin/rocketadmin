@@ -24,7 +24,11 @@ function makeUseCase(initialUsers: Array<UserEntity>, initialCompanies: Array<Co
 	let nextId = 1;
 	const userRepository = {
 		findAllUsersWithEmail: async (email: string) => users.filter((u) => u.email === email.toLowerCase()),
-		count: async () => users.length,
+		count: async () => {
+			// Give parallel requests a chance to run between the check and the insert.
+			await new Promise((resolve) => setImmediate(resolve));
+			return users.length;
+		},
 		saveRegisteringUser: async (data: { email: string; name: string; role: UserRoleEnum; isActive: boolean }) => {
 			const user = new UserEntity();
 			user.id = `user-${nextId++}`;
@@ -153,4 +157,20 @@ test('an invalid email is refused before any lookup', async (t) => {
 		});
 	}
 	t.is(users.length, 0);
+});
+
+test('parallel first sign-ins make one administrator and one company', async (t) => {
+	const { useCase: first, users, companies } = makeUseCase([], []);
+	// A second use case object shares the repositories, the same as two requests.
+	const second = Object.create(first) as TrustedHeaderLoginUseCase;
+
+	await Promise.all([
+		first.execute({ email: 'a@example.com', autoCreateUsers: true }),
+		second.execute({ email: 'b@example.com', autoCreateUsers: true }),
+		first.execute({ email: 'a@example.com', autoCreateUsers: true }),
+	]);
+
+	t.is(companies.length, 1);
+	t.is(users.length, 2);
+	t.deepEqual(users.map((u) => u.role).sort(), [UserRoleEnum.ADMIN, UserRoleEnum.USER]);
 });
