@@ -43,7 +43,8 @@ async function bootstrap() {
 	});
 
 	// Before the router resolves the first route: the guards read the restored session.
-	useAuthStore(pinia).restoreSession();
+	const auth = useAuthStore(pinia);
+	if (!auth.restoreSession()) await auth.tryHeaderLogin();
 	// The store applies the colour theme when it starts. Start it before the first paint.
 	useUiSettingsStore(pinia);
 

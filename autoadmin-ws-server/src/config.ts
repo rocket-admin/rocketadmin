@@ -5,7 +5,7 @@ export const config = {
 	jwtSecret: process.env.JWT_SECRET || '',
 	privateKey: process.env.PRIVATE_KEY || '',
 	checkConnectionTokenUrl:
-		process.env.CHECK_CONNECTION_TOKEN_URL || 'http://autoadmin-internal-auth.local:3000/connection/token',
+		process.env.CHECK_CONNECTION_TOKEN_URL || 'http://autoadmin-internal-auth.local:8080/api/connection/token',
 	logLevel: process.env.LOG_LEVEL || 'silent',
 } as const;
 

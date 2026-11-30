@@ -14,10 +14,16 @@ import { ValidationException } from './exceptions/custom-exceptions/validation-e
 import { Constants } from './helpers/constants/constants.js';
 import { publicCrudCorsMiddleware } from './middlewares/public-crud-cors.middleware.js';
 import { appConfig } from './shared/config/app-config.js';
+import { upgradePgliteDataDirIfNeeded } from './shared/database/pglite-upgrade.js';
 
 async function bootstrap() {
 	try {
 		appConfig.validate();
+		// The upgrade must finish before an engine opens the data directory. An error stops the process.
+		const pgliteDataDir = appConfig.resolvePgliteDataDir();
+		if (pgliteDataDir) {
+			await upgradePgliteDataDirIfNeeded(pgliteDataDir);
+		}
 		// Before the app is built: Sentry's default integrations install the process-level
 		// uncaughtException / unhandledRejection handlers. An init after NestFactory.create
 		// left every module-init and DB-connect failure on the floor. A blank/unset DSN keeps every
@@ -116,7 +122,8 @@ async function bootstrap() {
 			}),
 		);
 
-		await app.listen(3000);
+		// The API listens only on the loopback interface. Clients must use nginx, which proxies `/api` to this port.
+		await app.listen(3000, '127.0.0.1');
 	} catch (e) {
 		console.error(`Failed to initialize, due to ${e}`);
 		process.exit(1);

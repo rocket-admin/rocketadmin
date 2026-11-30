@@ -3,10 +3,13 @@ services:
   backend:
     build:
       context: .
+    # The API listens only on 127.0.0.1:3000 inside the container. The image's runner.sh
+    # starts nginx, which serves the API on port 8080 under /api.
     ports:
-      - 3000:3000
+      - 8080:8080
     env_file: ./backend/.development.env
     environment:
+      DATABASE_URL: postgres://postgres:abc123@postgres:5432/postgres
       # The saas-mode e2e helper completes email verification through the saas test database
       # (same service/password as `rocketadmin-private-microservice-test-database` below).
       SAAS_TEST_DATABASE_URL: postgres://postgres:abc987@rocketadmin-private-microservice-test-database:5432/postgres
@@ -39,7 +42,6 @@ services:
       - test-cassandra-e2e-testing
       - test-redis-e2e-testing
       - test-clickhouse-e2e-testing
-    command: ["pnpm", "start"]
 
   testMySQL-e2e-testing:
     image: mysql:8.0.23
@@ -114,6 +116,8 @@ services:
       - 3001:3001
     env_file: ../sitenova/rocketadmin-saas/.env
     environment:
+      # The backend API is reachable only through nginx in the backend container.
+      CORE_URL: http://backend:8080/api
       # Path to the Go proxy's contract fixture (mounted below). Lets the
       # SaaS contract test find it regardless of on-disk layout.
       PROXY_CONTRACT_FIXTURE: /contract/fixtures.json

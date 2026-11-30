@@ -9,6 +9,7 @@ import { UserEntity } from '../entities/user/user.entity.js';
 import { isSaaS } from '../helpers/app/is-saas.js';
 import { CreateInitialUserUseCase } from './application/use-cases/create-initial-user.use.case.js';
 import { IsConfiguredUseCase } from './application/use-cases/is-configured.use.case.js';
+import { TrustedHeaderLoginUseCase } from './application/use-cases/trusted-header-login.use.case.js';
 import { UpdateUserEmailAsAdminUseCase } from './application/use-cases/update-user-email-as-admin.use.case.js';
 import { UpdateUserPasswordAsAdminUseCase } from './application/use-cases/update-user-password-as-admin.use.case.js';
 import { SelfHostedOperationsController } from './selfhosted-operations.controller.js';
@@ -52,6 +53,10 @@ export class SelfHostedOperationsModule {
 				{
 					provide: UseCaseType.CREATE_INITIAL_USER,
 					useClass: CreateInitialUserUseCase,
+				},
+				{
+					provide: UseCaseType.TRUSTED_HEADER_LOGIN,
+					useClass: TrustedHeaderLoginUseCase,
 				},
 				{
 					provide: UseCaseType.SELFHOSTED_UPDATE_USER_PASSWORD,

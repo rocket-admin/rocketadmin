@@ -394,5 +394,15 @@ export const Messages = {
 	USER_NOT_FOUND_OR_NOT_IN_COMPANY: 'User not found or not associated with a company',
 	PERSONAL_TABLE_SETTINGS_NOT_FOUND: 'Personal table settings with this parameters not found',
 	SELF_HOSTED_ALREADY_CONFIGURED: 'Instance is already configured',
+	TRUSTED_HEADER_LOGIN_DISABLED: 'Header authentication is not enabled',
+	TRUSTED_HEADER_MISSING: 'The authentication header is missing',
+	TRUSTED_HEADER_USER_NOT_FOUND:
+		'No RocketAdmin user has the email from the authentication header. Ask an administrator to invite you',
+	TRUSTED_HEADER_AMBIGUOUS_USER: 'More than one RocketAdmin user has the email from the authentication header',
+	TRUSTED_HEADER_PROXY_SECRET_INVALID: 'The request did not come from the trusted authentication proxy',
+	TRUSTED_HEADER_INVALID_EMAIL: 'The authentication header does not contain a valid email',
+	TRUSTED_HEADER_NO_SINGLE_COMPANY:
+		'RocketAdmin cannot add the user automatically, because the instance has more than one company',
+	TRUSTED_HEADER_OTP_ENABLED: 'Two-factor authentication is enabled for this user. Sign in with the password',
 	ENDPOINT_NOT_AVAILABLE_IN_THIS_MODE: 'This endpoint is not available in the current mode',
 };
