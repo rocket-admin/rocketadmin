@@ -23,10 +23,6 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Setup Biome
-        uses: biomejs/setup-biome@v2
-        with:
-          version: 2.4.0
       - name: Get changed backend files
         id: changed
         run: |
@@ -37,9 +33,11 @@ jobs:
             | tr '\n' ' ' || true)
           echo "files=$files" >> "$GITHUB_OUTPUT"
           echo "Changed backend files: $files"
+      # Biome comes from the lockfile (`@biomejs/biome` in the root package.json), so its version
+      # always matches the schema version in biome.json.
       - name: Run Biome
         if: steps.changed.outputs.files != ''
-        run: biome ci --formatter-enabled=false --assist-enabled=false ${{ steps.changed.outputs.files }}
+        run: pnpm exec biome ci --formatter-enabled=false --assist-enabled=false ${{ steps.changed.outputs.files }}
       - name: Typecheck backend
         if: steps.changed.outputs.files != ''
         run: pnpm --filter ./backend typecheck
