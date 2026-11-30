@@ -38,6 +38,10 @@ jobs:
       - name: Run Biome
         if: steps.changed.outputs.files != ''
         run: pnpm exec biome ci --formatter-enabled=false --assist-enabled=false ${{ steps.changed.outputs.files }}
+      # The backend imports the compiled files in `shared-code/dist`, so the typecheck needs this build.
+      - name: Build shared-code
+        if: steps.changed.outputs.files != ''
+        run: pnpm --filter ./shared-code exec tsc
       - name: Typecheck backend
         if: steps.changed.outputs.files != ''
         run: pnpm --filter ./backend typecheck
