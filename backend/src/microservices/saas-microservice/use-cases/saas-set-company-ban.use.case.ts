@@ -11,9 +11,12 @@ import { ISaasSetCompanyBan } from './saas-use-cases.interface.js';
 // and `user.bannedAt`.
 //
 // The writes are two UPDATE statements with no transaction around them. Each one is idempotent,
-// and the saas calls again after a failure. The user rows go first, because they close the
-// sessions. A ban keeps the first timestamp of the company. It also stamps a user row that an
-// earlier, failed call left with a null value.
+// and the saas calls again after a failure. A ban keeps the first timestamp of the company. It
+// also stamps a user row that an earlier, failed call left with a null value.
+//
+// The company row goes first, then the user rows. The acceptance of an invitation reads the
+// company row again after it saves the member. With this order, a member that the user statement
+// did not see always finds the stamp on the company row. The unban uses the same order.
 @Injectable()
 export class SaasSetCompanyBanUseCase
 	extends AbstractUseCase<SaasSetCompanyBanDs, SaasCompanyBanRO>
@@ -38,18 +41,18 @@ export class SaasSetCompanyBanUseCase
 		if (banned) {
 			const bannedAt = company.bannedAt ?? inputData.bannedAt ?? new Date();
 			const changed = !company.bannedAt || companyUsers.some((user) => !user.bannedAt);
-			await this._dbContext.userRepository.banUsersInCompany(companyId, bannedAt);
 			if (!company.bannedAt) {
 				await this._dbContext.companyInfoRepository.update({ id: companyId }, { bannedAt });
 			}
+			await this._dbContext.userRepository.banUsersInCompany(companyId, bannedAt);
 			return { companyId, bannedAt, changed, users };
 		}
 
 		const changed = Boolean(company.bannedAt) || companyUsers.some((user) => Boolean(user.bannedAt));
-		await this._dbContext.userRepository.unbanUsersInCompany(companyId);
 		if (company.bannedAt) {
 			await this._dbContext.companyInfoRepository.update({ id: companyId }, { bannedAt: null });
 		}
+		await this._dbContext.userRepository.unbanUsersInCompany(companyId);
 		return { companyId, bannedAt: null, changed, users };
 	}
 }

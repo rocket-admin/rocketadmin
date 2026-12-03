@@ -6,7 +6,7 @@ import { ValidationError } from 'class-validator';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { DataSource } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { ApplicationModule } from '../../../src/app.module.js';
 import { BaseType } from '../../../src/common/data-injection.tokens.js';
 import { CompanyInfoEntity } from '../../../src/entities/company-info/company-info.entity.js';
@@ -332,6 +332,63 @@ test.serial('a banned company gets no new member from an earlier invitation', as
 
 	t.is((await setBan(companyId, 'unban')).status, 200);
 	t.is((await accept()).status, 201);
+});
+
+// The ban arrives after the first check of the acceptance and before the save of the member. The
+// ban statement for the user rows then does not see the new member. The second check of the
+// acceptance must stamp the member and refuse the session.
+test.serial('a ban that arrives during an invitation acceptance still stamps the new member', async (t) => {
+	const { userId, companyId } = await registerUser();
+	const invitedEmail = `raced_${faker.string.alphanumeric(8)}@example.com`.toLowerCase();
+	const invitation = await request(app.getHttpServer())
+		.post(`/saas/company/${companyId}/invite`)
+		.set('Authorization', microserviceAuthHeader())
+		.set('Content-Type', 'application/json')
+		.send({
+			inviterId: userId,
+			email: invitedEmail,
+			role: 'USER',
+			inviteLinkBase: `https://app.sitenova.com/invite/${companyId}`,
+		});
+	t.is(invitation.status, 201);
+	const { verificationString } = JSON.parse(invitation.text);
+
+	const originalSave = Repository.prototype.save;
+	let banned = false;
+	Repository.prototype.save = async function (this: Repository<never>, ...args: unknown[]) {
+		const entity = args[0] as { email?: string } | undefined;
+		if (!banned && entity?.email === invitedEmail) {
+			banned = true;
+			const ban = await setBan(companyId, 'ban');
+			t.is(ban.status, 200);
+		}
+		return await (originalSave as (...a: unknown[]) => Promise<unknown>).apply(this, args);
+	} as never;
+	let accepted: request.Response;
+	try {
+		accepted = await request(app.getHttpServer())
+			.post(`/saas/company/invite/verify/${verificationString}`)
+			.set('Authorization', microserviceAuthHeader())
+			.set('Content-Type', 'application/json')
+			.send({ password: STRONG_PASSWORD, userName: 'Raced User' });
+	} finally {
+		Repository.prototype.save = originalSave;
+	}
+	t.true(banned, 'the ban ran between the check and the save');
+	t.is(accepted.status, 403);
+	t.is(JSON.parse(accepted.text).message, Messages.COMPANY_BANNED);
+
+	const members = await dataSource()
+		.getRepository(UserEntity)
+		.find({ where: { email: invitedEmail } });
+	for (const member of members) {
+		t.truthy(member.bannedAt, 'no member of the banned company stays without the stamp');
+	}
+	const unstamped = await dataSource().query(
+		'SELECT count(*)::int AS n FROM "user" WHERE "companyId" = $1 AND "bannedAt" IS NULL',
+		[companyId],
+	);
+	t.is(unstamped[0].n, 0);
 });
 
 test.serial('an unknown company answers 404, and a bad id answers 400', async (t) => {
