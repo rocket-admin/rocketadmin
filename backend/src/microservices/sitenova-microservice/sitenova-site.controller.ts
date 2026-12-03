@@ -40,6 +40,7 @@ import {
 	SitenovaSiteRowByPrimaryKeyDto,
 	SitenovaSiteUpdateRowDto,
 } from './dto/sitenova-site.dtos.js';
+import { SitenovaCompanyNotBannedGuard } from './guards/sitenova-company-not-banned.guard.js';
 import { SitenovaEndUserAuthGuard } from './guards/sitenova-enduser-auth.guard.js';
 import { SitenovaPublicReadGuard } from './guards/sitenova-public-read.guard.js';
 import { ISitenovaLoginEndUser, ISitenovaRegisterEndUser } from './use-cases/sitenova-site-use-cases.interface.js';
@@ -48,6 +49,7 @@ const DEFAULT_EMAIL_FIELD = 'email';
 const DEFAULT_PASSWORD_FIELD = 'password';
 
 @UseInterceptors(SentryInterceptor)
+@UseGuards(SitenovaCompanyNotBannedGuard)
 @Timeout()
 @ApiTags('sitenova site')
 @Controller('sitenova')

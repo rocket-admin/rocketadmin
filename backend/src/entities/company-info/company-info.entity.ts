@@ -34,6 +34,11 @@ export class CompanyInfoEntity {
 	@Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
 	createdAt: Date;
 
+	// The moderation ban of the company (plan 108): the time when the ban started. Null means "not
+	// banned". The saas owns the operation and writes this column through `PUT /saas/company/:id/ban`.
+	@Column({ type: 'timestamp', nullable: true, default: null })
+	bannedAt: Date | null;
+
 	@BeforeInsert()
 	getRandomName(): void {
 		if (!this.name) {

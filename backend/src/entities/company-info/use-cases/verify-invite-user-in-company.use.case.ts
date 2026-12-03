@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -39,6 +39,11 @@ export class VerifyInviteUserInCompanyAndConnectionGroupUseCase
 				HttpStatus.BAD_REQUEST,
 			);
 		}
+		// Plan 108: a banned company gets no new member. Without this check, an invitation from before
+		// the ban creates a user row that has no ban stamp.
+		if (foundInvitation.company?.bannedAt) {
+			throw new ForbiddenException(Messages.COMPANY_BANNED);
+		}
 		const {
 			company: { users, id: companyId },
 			groupId,
@@ -66,6 +71,7 @@ export class VerifyInviteUserInCompanyAndConnectionGroupUseCase
 			foundUser.isActive = true;
 			foundUser.role = role;
 			await this._dbContext.userRepository.saveUserEntity(foundUser);
+			await this.refuseWhenCompanyGotBanned(companyId);
 			const tokenInfo = generateGwtToken(
 				foundUser,
 				get2FaScope(foundUser, foundInvitation.company),
@@ -89,6 +95,7 @@ export class VerifyInviteUserInCompanyAndConnectionGroupUseCase
 		});
 		newUser.company = foundInvitation.company;
 		const savedUser = await this._dbContext.userRepository.saveUserEntity(newUser);
+		await this.refuseWhenCompanyGotBanned(companyId);
 		if (groupId) {
 			const foundGroup = await this._dbContext.groupRepository.findGroupByIdWithConnectionAndUsers(groupId);
 			if (!foundGroup || !foundGroup.users) {
@@ -120,5 +127,19 @@ export class VerifyInviteUserInCompanyAndConnectionGroupUseCase
 			userName: savedUser.name ?? null,
 			companyId,
 		};
+	}
+
+	// Plan 108: a ban can arrive between the first check and the save of the member. The ban stamps
+	// the company row before the user rows. So this second read, after the save, sees each ban that
+	// did not stamp the new member. The member then gets the stamp, and the call gets no session.
+	private async refuseWhenCompanyGotBanned(companyId: string): Promise<void> {
+		const company = await this._dbContext.companyInfoRepository.findOne({
+			where: { id: companyId },
+			select: { id: true, bannedAt: true },
+		});
+		if (company?.bannedAt) {
+			await this._dbContext.userRepository.banUsersInCompany(companyId, company.bannedAt);
+			throw new ForbiddenException(Messages.COMPANY_BANNED);
+		}
 	}
 }

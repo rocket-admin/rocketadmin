@@ -72,6 +72,9 @@ export class SaasOtpLoginUseCase extends AbstractUseCase<SaasOtpLoginDs, FoundUs
 		if (foundUser.suspended) {
 			throw new UnauthorizedException(Messages.ACCOUNT_SUSPENDED);
 		}
+		if (foundUser.bannedAt) {
+			throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+		}
 		return await this.userHelperService.buildFoundUserDs(foundUser);
 	}
 }

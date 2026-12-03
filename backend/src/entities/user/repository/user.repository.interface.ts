@@ -72,4 +72,8 @@ export interface IUserRepository {
 	findUsersInCompany(companyId: string, orderByRole: boolean): Promise<Array<UserEntity>>;
 
 	suspendNewestUsersInCompany(companyId: string, unsuspendedUsersLeft: number): Promise<Array<UserEntity>>;
+
+	banUsersInCompany(companyId: string, bannedAt: Date): Promise<void>;
+
+	unbanUsersInCompany(companyId: string): Promise<void>;
 }

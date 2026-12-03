@@ -47,6 +47,11 @@ export class UserEntity {
 	@Column({ default: false, type: 'boolean' })
 	suspended: boolean;
 
+	// The moderation ban of the company of this user (plan 108). Null means "not banned". The value
+	// is a copy of `company_info.bannedAt`, so the auth middlewares need no join.
+	@Column({ type: 'timestamp', nullable: true, default: null })
+	bannedAt: Date | null;
+
 	@BeforeInsert()
 	async hashPassword() {
 		if (this.password) {
