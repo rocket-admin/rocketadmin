@@ -391,6 +391,21 @@ test.serial('a ban that arrives during an invitation acceptance still stamps the
 	t.is(unstamped[0].n, 0);
 });
 
+test.serial('a registration with the id of a banned company is refused and leaves no user row', async (t) => {
+	const { companyId } = await registerUser();
+	t.is((await setBan(companyId, 'ban')).status, 200);
+	const email = `late_${faker.string.alphanumeric(8)}@example.com`.toLowerCase();
+	const result = await request(app.getHttpServer())
+		.post('/saas/user/register')
+		.set('Authorization', microserviceAuthHeader())
+		.set('Content-Type', 'application/json')
+		.send({ email, password: STRONG_PASSWORD, name: 'Late', companyId, companyName: 'x', gclidValue: null });
+	t.is(result.status, 403);
+	t.is(JSON.parse(result.text).message, Messages.COMPANY_BANNED);
+	const rows = await dataSource().getRepository(UserEntity).find({ where: { email } });
+	t.is(rows.length, 0);
+});
+
 test.serial('an unknown company answers 404, and a bad id answers 400', async (t) => {
 	t.is((await setBan(faker.string.uuid(), 'ban')).status, 404);
 	t.is((await setBan(faker.string.uuid(), 'unban')).status, 404);

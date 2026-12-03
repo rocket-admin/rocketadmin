@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -11,6 +11,7 @@ import { SaasUsualUserRegisterDS } from '../../../entities/user/application/data
 import { UserRoleEnum } from '../../../entities/user/enums/user-role.enum.js';
 import { UserEntity } from '../../../entities/user/user.entity.js';
 import { EmailAlreadyRegisteredException } from '../../../exceptions/custom-exceptions/email-already-registered.exception.js';
+import { Messages } from '../../../exceptions/text/messages.js';
 import { ValidationHelper } from '../../../helpers/validators/validation-helper.js';
 import { SaasRegisteredUserRO } from '../data-structures/saas-email-flows.dtos.js';
 import { ISaasRegisterUser } from './saas-use-cases.interface.js';
@@ -35,6 +36,12 @@ export class SaasUsualRegisterUseCase
 		const { email, password, gclidValue, name, companyId, companyName, emailVerificationLinkBase, suppressEmail } =
 			userData;
 		const userCompany = await this._dbContext.companyInfoRepository.findCompanyInfoWithUsersById(companyId);
+		// Plan 108: a banned company gets no new member. The check is before the save, so a refused
+		// registration leaves no user row. The saas sends a new company id for each registration.
+		// So this branch is a safety net for a caller that sends the id of a company that exists.
+		if (userCompany?.bannedAt) {
+			throw new ForbiddenException(Messages.COMPANY_BANNED);
+		}
 
 		const registerUserData: RegisterUserDs = {
 			email: email,
@@ -68,6 +75,16 @@ export class SaasUsualRegisterUseCase
 		if (userCompany) {
 			userCompany.users.push(savedUser);
 			await this._dbContext.companyInfoRepository.save(userCompany);
+			// A ban can arrive after the first check. The ban stamps the company row first, so this
+			// second read sees it. The new member then gets the stamp, and the call gets a refusal.
+			const companyNow = await this._dbContext.companyInfoRepository.findOne({
+				where: { id: companyId },
+				select: { id: true, bannedAt: true },
+			});
+			if (companyNow?.bannedAt) {
+				await this._dbContext.userRepository.banUsersInCompany(companyId, companyNow.bannedAt);
+				throw new ForbiddenException(Messages.COMPANY_BANNED);
+			}
 			this.logger.log(`SaaS registration: user ${savedUser.id} joined existing core company ${companyId}`);
 		} else {
 			await this.registerEmptyCompany(savedUser, createdTestConnections, companyId, companyName);
