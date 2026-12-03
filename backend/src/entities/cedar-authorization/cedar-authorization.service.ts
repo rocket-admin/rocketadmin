@@ -444,12 +444,22 @@ export class CedarAuthorizationService implements ICedarAuthorizationService, On
 	private async assertUserNotSuspended(userId: string): Promise<void> {
 		const user = await this.globalDbContext.userRepository.findOne({
 			where: { id: userId },
-			select: { id: true, suspended: true },
+			select: { id: true, suspended: true, bannedAt: true },
 		});
 		if (user?.suspended) {
 			throw new HttpException(
 				{
 					message: Messages.ACCOUNT_SUSPENDED,
+				},
+				HttpStatus.FORBIDDEN,
+			);
+		}
+		// Plan 108: the internal routes take the user id from the body. No middleware checked the
+		// ban of that user, so the check is here.
+		if (user?.bannedAt) {
+			throw new HttpException(
+				{
+					message: Messages.ACCOUNT_BANNED,
 				},
 				HttpStatus.FORBIDDEN,
 			);

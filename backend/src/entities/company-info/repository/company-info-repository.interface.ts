@@ -16,4 +16,6 @@ export interface ICompanyInfoRepository {
 	findCompanyInfosByUserEmail(userEmail: string): Promise<CompanyInfoEntity[]>;
 
 	findUserCompanyWithUsers(userId: string): Promise<CompanyInfoEntity>;
+
+	findBannedAtByConnectionId(connectionId: string): Promise<Date | null>;
 }

@@ -85,6 +85,11 @@ export class AuthWithApiMiddleware implements NestMiddleware {
 			throw new UnauthorizedException(Messages.ACCOUNT_SUSPENDED);
 		}
 
+		// Plan 108: a banned user has no session, whatever the token says.
+		if (userExists.bannedAt) {
+			throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+		}
+
 		assertTokenScopeAllowed(data.scope as Array<JwtScopesEnum>);
 
 		const payload = {
@@ -121,6 +126,11 @@ export class AuthWithApiMiddleware implements NestMiddleware {
 
 		if (foundUserByApiKey.suspended) {
 			throw new UnauthorizedException(Messages.API_KEY_SUSPENDED);
+		}
+
+		// Plan 108: the API keys of a banned user stop with the account.
+		if (foundUserByApiKey.bannedAt) {
+			throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
 		}
 
 		req.decoded = {

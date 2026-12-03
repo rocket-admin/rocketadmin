@@ -1,8 +1,9 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
 import { validateConnection } from '../../../entities/table/utils/validate-connection.util.js';
+import { Messages } from '../../../exceptions/text/messages.js';
 import { isConnectionTypeAgent } from '../../../helpers/is-connection-entity-agent.js';
 import { SitenovaGetConnectionDs } from '../data-structures/sitenova.ds.js';
 import { SitenovaConnectionForSiteRuntimeRO } from '../data-structures/sitenova-internal-responses.ds.js';
@@ -24,6 +25,12 @@ export class SitenovaGetConnectionUseCase
 
 	protected async implementation(inputData: SitenovaGetConnectionDs): Promise<SitenovaConnectionForSiteRuntimeRO> {
 		const { connectionId } = inputData;
+
+		// Plan 108: a connection of a banned company gets no credentials. universal-backend then
+		// refuses each request of the website. That stops the visitor accounts, the rows and the forms.
+		if (await this._dbContext.companyInfoRepository.findBannedAtByConnectionId(connectionId)) {
+			throw new ForbiddenException(Messages.COMPANY_BANNED);
+		}
 
 		const connection = await this._dbContext.connectionRepository.findAndDecryptConnection(connectionId, '');
 		validateConnection(connection);

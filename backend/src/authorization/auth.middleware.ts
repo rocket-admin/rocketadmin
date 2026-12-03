@@ -69,6 +69,11 @@ export class AuthMiddleware implements NestMiddleware {
 				throw new UnauthorizedException(Messages.ACCOUNT_SUSPENDED);
 			}
 
+			// Plan 108: a banned user has no session, whatever the token says.
+			if (userExists.bannedAt) {
+				throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+			}
+
 			assertTokenScopeAllowed(data.scope as Array<JwtScopesEnum>);
 
 			const payload = {

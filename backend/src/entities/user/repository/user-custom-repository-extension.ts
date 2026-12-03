@@ -281,6 +281,25 @@ export const userCustomRepositoryExtension: IUserRepository = {
 		return await this.createQueryBuilder('user').whereInIds(userIds).getMany();
 	},
 
+	// Plan 108: stamp each user of the company that has no ban yet. The first timestamp of a row stays.
+	async banUsersInCompany(companyId: string, bannedAt: Date): Promise<void> {
+		await this.createQueryBuilder('user')
+			.update()
+			.set({ bannedAt })
+			.where('"companyId" = :companyId', { companyId })
+			.andWhere('"bannedAt" IS NULL')
+			.execute();
+	},
+
+	async unbanUsersInCompany(companyId: string): Promise<void> {
+		await this.createQueryBuilder('user')
+			.update()
+			.set({ bannedAt: null })
+			.where('"companyId" = :companyId', { companyId })
+			.andWhere('"bannedAt" IS NOT NULL')
+			.execute();
+	},
+
 	async bulkSaveUpdatedUsers(updatedUsers: Array<UserEntity>): Promise<Array<UserEntity>> {
 		return await this.save(updatedUsers);
 	},

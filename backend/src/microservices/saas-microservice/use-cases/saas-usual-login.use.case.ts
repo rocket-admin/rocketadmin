@@ -89,6 +89,19 @@ export class SaasUsualLoginUseCase extends AbstractUseCase<UsualLoginDs, FoundUs
 			);
 			throw new UnauthorizedException(Messages.ACCOUNT_SUSPENDED);
 		}
+		// Plan 108: a banned user gets no session. The check is before the password check, so the
+		// answer does not depend on the password.
+		if (user.bannedAt) {
+			await this.recordSignInAudit(
+				email,
+				user.id,
+				SignInStatusEnum.FAILED,
+				ipAddress,
+				userAgent,
+				Messages.ACCOUNT_BANNED,
+			);
+			throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+		}
 		if (!userData.password) {
 			await this.recordSignInAudit(
 				email,

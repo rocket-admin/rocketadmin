@@ -90,6 +90,7 @@ import { GetHostedConnectionCredentialsDto } from './data-structures/get-hosted-
 import { HostedConnectionCredentialsRO } from './data-structures/hosted-connection-credentials.ro.js';
 import { RegisterCompanyWebhookDS } from './data-structures/register-company.ds.js';
 import { RegisteredCompanyDS } from './data-structures/registered-company.ds.js';
+import { SaasBanCompanyDto, SaasCompanyBanRO } from './data-structures/saas-company-ban.dtos.js';
 import {
 	SaasCompanyMembersRO,
 	SaasRevokeInvitationDto,
@@ -130,6 +131,7 @@ import {
 	ISaasGetUsersInfosByEmail,
 	ISaasOtpLogin,
 	ISaasRegisterUser,
+	ISaasSetCompanyBan,
 	ISaasUsualLoginUser,
 	IUpdateHostedConnectionPassword,
 } from './use-cases/saas-use-cases.interface.js';
@@ -221,6 +223,8 @@ export class SaasController {
 		private readonly disableOtpUseCase: IDisableOTP,
 		@Inject(UseCaseType.SAAS_OTP_LOGIN)
 		private readonly saasOtpLoginUseCase: ISaasOtpLogin,
+		@Inject(UseCaseType.SAAS_SET_COMPANY_BAN)
+		private readonly saasSetCompanyBanUseCase: ISaasSetCompanyBan,
 	) {}
 
 	@ApiOperation({ summary: 'Company registered webhook' })
@@ -502,6 +506,36 @@ export class SaasController {
 			throw new BadRequestException(Messages.COMPANY_ID_MISSING);
 		}
 		return await this.updateUsersCompanyRolesUseCase.execute({ users: body.users, companyId }, InTransactionEnum.ON);
+	}
+
+	// --- Moderation ban (plan 108) ---------------------------------------------------------------
+	// The saas owns the ban operation. These two bridges write the columns that the core reads on
+	// each request: `company_info.bannedAt` and `user.bannedAt`. Like the bridges above, they trust
+	// the microservice JWT.
+
+	@ApiOperation({ summary: 'Ban a company and each of its users on behalf of the SaaS service' })
+	@ApiBody({ type: SaasBanCompanyDto })
+	@ApiResponse({ status: 200, description: 'The company is banned.', type: SaasCompanyBanRO })
+	@Put('company/:companyId/ban')
+	async banSaasCompany(
+		@Param('companyId') companyId: string,
+		@Body() body: SaasBanCompanyDto,
+	): Promise<SaasCompanyBanRO> {
+		if (!ValidationHelper.isValidUUID(companyId)) {
+			throw new BadRequestException(Messages.COMPANY_ID_MISSING);
+		}
+		const bannedAt = body?.bannedAt ? new Date(body.bannedAt) : undefined;
+		return await this.saasSetCompanyBanUseCase.execute({ companyId, banned: true, bannedAt });
+	}
+
+	@ApiOperation({ summary: 'Remove the ban of a company and of its users on behalf of the SaaS service' })
+	@ApiResponse({ status: 200, description: 'The company is not banned.', type: SaasCompanyBanRO })
+	@Put('company/:companyId/unban')
+	async unbanSaasCompany(@Param('companyId') companyId: string): Promise<SaasCompanyBanRO> {
+		if (!ValidationHelper.isValidUUID(companyId)) {
+			throw new BadRequestException(Messages.COMPANY_ID_MISSING);
+		}
+		return await this.saasSetCompanyBanUseCase.execute({ companyId, banned: false });
 	}
 
 	@ApiOperation({ summary: 'Validate an end-user JWT on behalf of the SaaS service' })

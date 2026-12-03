@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -38,6 +38,11 @@ export class VerifyInviteUserInCompanyAndConnectionGroupUseCase
 				},
 				HttpStatus.BAD_REQUEST,
 			);
+		}
+		// Plan 108: a banned company gets no new member. Without this check, an invitation from before
+		// the ban creates a user row that has no ban stamp.
+		if (foundInvitation.company?.bannedAt) {
+			throw new ForbiddenException(Messages.COMPANY_BANNED);
 		}
 		const {
 			company: { users, id: companyId },

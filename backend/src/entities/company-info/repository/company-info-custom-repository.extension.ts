@@ -71,6 +71,16 @@ export const companyInfoRepositoryExtension: ICompanyInfoRepository = {
 		return result;
 	},
 
+	// Plan 108: the ban time of the company that owns a connection. Null means "not banned", and
+	// also "no such connection" or "no company". The caller refuses only on a value.
+	async findBannedAtByConnectionId(connectionId: string): Promise<Date | null> {
+		const company = await this.createQueryBuilder('company_info')
+			.innerJoin('company_info.connections', 'connection')
+			.where('connection.id = :connectionId', { connectionId })
+			.getOne();
+		return company?.bannedAt ?? null;
+	},
+
 	async findCompanyInfosByUserEmail(userEmail: string): Promise<CompanyInfoEntity[]> {
 		return await this.createQueryBuilder('company_info')
 			.leftJoinAndSelect('company_info.users', 'users')

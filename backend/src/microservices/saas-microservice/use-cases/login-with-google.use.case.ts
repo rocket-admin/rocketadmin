@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -10,6 +10,7 @@ import { SignInMethodEnum } from '../../../entities/user-sign-in-audit/enums/sig
 import { SignInStatusEnum } from '../../../entities/user-sign-in-audit/enums/sign-in-status.enum.js';
 import { SignInAuditService } from '../../../entities/user-sign-in-audit/sign-in-audit.service.js';
 import { EmailAlreadyRegisteredException } from '../../../exceptions/custom-exceptions/email-already-registered.exception.js';
+import { Messages } from '../../../exceptions/text/messages.js';
 import { SaasRegisterUserWithGoogleDS } from '../data-structures/sass-register-user-with-google.js';
 import { ILoginUserWithGoogle } from './saas-use-cases.interface.js';
 
@@ -70,6 +71,18 @@ export class LoginWithGoogleUseCase
 		}
 
 		if (!created) {
+			// Plan 108: a banned user gets no session through Google.
+			if (foundUser.bannedAt) {
+				await this.recordSignInAudit(
+					email,
+					foundUser.id,
+					SignInStatusEnum.FAILED,
+					ipAddress,
+					userAgent,
+					Messages.ACCOUNT_BANNED,
+				);
+				throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+			}
 			if (foundUser.name !== name && name) {
 				foundUser.name = name;
 				await this._dbContext.userRepository.saveUserEntity(foundUser);

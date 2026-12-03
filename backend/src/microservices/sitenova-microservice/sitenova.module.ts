@@ -23,6 +23,7 @@ import { UserEntity } from '../../entities/user/user.entity.js';
 import { UserModule } from '../../entities/user/user.module.js';
 import { UserSecretEntity } from '../../entities/user-secret/user-secret.entity.js';
 import { TableWidgetEntity } from '../../entities/widget/table-widget.entity.js';
+import { SitenovaCompanyNotBannedGuard } from './guards/sitenova-company-not-banned.guard.js';
 import { SitenovaEndUserAuthGuard } from './guards/sitenova-enduser-auth.guard.js';
 import { SitenovaPublicReadGuard } from './guards/sitenova-public-read.guard.js';
 import { SitenovaEndUserAuthService } from './services/sitenova-enduser-auth.service.js';
@@ -61,6 +62,7 @@ import { SitenovaValidatePublicReadUseCase } from './use-cases/sitenova-validate
 			useClass: GlobalDatabaseContext,
 		},
 		SitenovaEndUserAuthService,
+		SitenovaCompanyNotBannedGuard,
 		SitenovaEndUserAuthGuard,
 		SitenovaPublicReadGuard,
 		{

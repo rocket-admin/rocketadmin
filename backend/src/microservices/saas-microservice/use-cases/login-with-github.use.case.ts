@@ -1,4 +1,4 @@
-import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -36,6 +36,18 @@ export class LoginUserWithGithubUseCase
 		const { email, githubId, glidCookieValue, name, ipAddress, userAgent } = inputData;
 		const foundUser: UserEntity = await this._dbContext.userRepository.findOneUserByGitHubId(githubId);
 		if (foundUser) {
+			// Plan 108: a banned user gets no session through GitHub.
+			if (foundUser.bannedAt) {
+				await this.recordSignInAudit(
+					email,
+					foundUser.id,
+					SignInStatusEnum.FAILED,
+					ipAddress,
+					userAgent,
+					Messages.ACCOUNT_BANNED,
+				);
+				throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+			}
 			if (foundUser.name !== name && name) {
 				foundUser.name = name;
 			}

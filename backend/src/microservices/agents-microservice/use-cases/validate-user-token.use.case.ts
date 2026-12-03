@@ -63,6 +63,12 @@ export class ValidateUserTokenUseCase
 				throw new UnauthorizedException(Messages.ACCOUNT_SUSPENDED);
 			}
 
+			// Plan 108: the ban has no scope exception. A banned user fails each validation, so the
+			// saas and agents-core refuse the session with no check of their own.
+			if (foundUser.bannedAt) {
+				throw new UnauthorizedException(Messages.ACCOUNT_BANNED);
+			}
+
 			assertTokenScopeAllowed(data.scope as Array<JwtScopesEnum>, allowScopes);
 
 			return {

@@ -18,6 +18,7 @@ import { GetUsersInfosByEmailDS } from '../data-structures/get-users-infos-by-em
 import { HostedConnectionCredentialsRO } from '../data-structures/hosted-connection-credentials.ro.js';
 import { RegisterCompanyWebhookDS } from '../data-structures/register-company.ds.js';
 import { RegisteredCompanyDS } from '../data-structures/registered-company.ds.js';
+import { SaasCompanyBanRO, SaasSetCompanyBanDs } from '../data-structures/saas-company-ban.dtos.js';
 import { SaasRegisteredUserRO } from '../data-structures/saas-email-flows.dtos.js';
 import { SaasOtpLoginDs } from '../data-structures/saas-otp-login.ds.js';
 import { SaasRegisterUserWithGithub } from '../data-structures/saas-register-user-with-github.js';
@@ -82,4 +83,9 @@ export interface IGetHostedConnectionCredentials {
 
 export interface ISaasOtpLogin {
 	execute(inputData: SaasOtpLoginDs, inTransaction: InTransactionEnum): Promise<FoundUserDto>;
+}
+
+// Plan 108: the ban of a company and of its users, and the removal of that ban.
+export interface ISaasSetCompanyBan {
+	execute(inputData: SaasSetCompanyBanDs, inTransaction?: InTransactionEnum): Promise<SaasCompanyBanRO>;
 }

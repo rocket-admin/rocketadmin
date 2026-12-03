@@ -46,6 +46,7 @@ import { LoginWithGoogleUseCase } from './use-cases/login-with-google.use.case.j
 import { RegisteredCompanyWebhookUseCase } from './use-cases/register-company-webhook.use.case.js';
 import { SaasGetUserEmailCompaniesUseCase } from './use-cases/saas-get-user-email-companies.use.case.js';
 import { SaasOtpLoginUseCase } from './use-cases/saas-otp-login.use.case.js';
+import { SaasSetCompanyBanUseCase } from './use-cases/saas-set-company-ban.use.case.js';
 import { SaasUsualLoginUseCase } from './use-cases/saas-usual-login.use.case.js';
 import { SaasUsualRegisterUseCase } from './use-cases/saas-usual-register-user.use.case.js';
 import { UpdateHostedConnectionPasswordUseCase } from './use-cases/update-hosted-connection-password.use.case.js';
@@ -219,6 +220,10 @@ import { UpdateHostedConnectionPasswordUseCase } from './use-cases/update-hosted
 			provide: UseCaseType.SAAS_OTP_LOGIN,
 			useClass: SaasOtpLoginUseCase,
 		},
+		{
+			provide: UseCaseType.SAAS_SET_COMPANY_BAN,
+			useClass: SaasSetCompanyBanUseCase,
+		},
 		CompanyInfoHelperService,
 		SignInAuditService,
 		UserHelperService,
@@ -247,6 +252,8 @@ export class SaasModule {
 				{ path: 'saas/company/:companyId/user/:userId', method: RequestMethod.DELETE },
 				{ path: 'saas/company/:companyId/invitation/revoke', method: RequestMethod.PUT },
 				{ path: 'saas/company/:companyId/users/roles', method: RequestMethod.PUT },
+				{ path: 'saas/company/:companyId/ban', method: RequestMethod.PUT },
+				{ path: 'saas/company/:companyId/unban', method: RequestMethod.PUT },
 				{ path: 'saas/user/login', method: RequestMethod.POST },
 				{ path: 'saas/user/logout', method: RequestMethod.POST },
 				{ path: 'saas/user/validate-token', method: RequestMethod.POST },

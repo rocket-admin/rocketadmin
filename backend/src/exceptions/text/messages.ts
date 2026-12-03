@@ -18,6 +18,8 @@ export const Messages = {
 	AI_CHAT_NOT_FOUND: 'AI chat with specified parameters not found',
 	ACCOUNT_SUSPENDED:
 		'Your account has been suspended. Please reach out to your company administrator for assistance or contact our support team for further help',
+	ACCOUNT_BANNED:
+		'Your account is blocked because of a violation of our terms of service. Contact our support team if you think this is a mistake',
 	ACCESS_LEVEL_INVALID: 'Access level is invalid',
 	AGENT_ID_MISSING: 'Agent id is missing',
 	AGENT_NOT_FOUND: 'Agent not found',
@@ -66,6 +68,7 @@ export const Messages = {
 	COGNITO_USERNAME_MISSING: 'Cognito username missing',
 	COMPANY_ALREADY_EXISTS: 'Company already exists',
 	COMPANY_NOT_EXISTS_IN_CONNECTION: `Connection does not attached to company. Please contact our support team`,
+	COMPANY_BANNED: 'This company is blocked because of a violation of our terms of service',
 	COMPANY_NOT_FOUND: 'Company not found. Please contact our support team',
 	COMPANY_LOGO_NOT_FOUND: 'Company logo not found',
 	COMPANY_FAVICON_NOT_FOUND: 'Company favicon not found',
