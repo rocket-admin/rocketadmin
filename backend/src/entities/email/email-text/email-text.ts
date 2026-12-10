@@ -5,16 +5,6 @@ import {
 import { escapeHtml } from '../utils/escape-html.util.js';
 
 export const EMAIL_TEXT = {
-	ROCKETADMIN_REMINDER: {
-		EMAIL_SUBJECT: 'Can we help you with your Rocketadmin database connection?',
-		EMAIL_TEXT: `Hi there!
-  
-    We saw you tried to connect a database to our tool but didn't finish. Need any help? Just reply to this email, and our support team will be happy to assist!
-  
-    Thanks.
-    `,
-	},
-
 	COMPANY_2FA_ENABLED: {
 		EMAIL_SUBJECT: '2FA was enabled in your company',
 		EMAIL_TEXT: (companyName: string): string => {

@@ -5,11 +5,3 @@ import { CreatedUserActionDs } from '../application/data-sctructures/created-use
 export interface ICreateUserAction {
 	execute(actionData: CreateUserActionDs, inTransaction: InTransactionEnum): Promise<CreatedUserActionDs>;
 }
-
-export interface ICheckUsersLogsAndUpdateActionsUseCase {
-	execute(): Promise<void>;
-}
-
-export interface ICheckUsersActionsAndMailingUsers {
-	execute(): Promise<Array<string>>;
-}

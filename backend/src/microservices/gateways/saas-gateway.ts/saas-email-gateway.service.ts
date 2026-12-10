@@ -17,7 +17,7 @@ export type SentEmailWebhookResultDs = {
 
 // The webhook call either produced a delivery result or failed with a named
 // reason ('http 404', 'fetch failed: …', 'timed out after 4000ms', and others).
-// The cron report surfaces that reason instead of a bare null.
+// The caller logs that reason instead of a bare null.
 export type EmailWebhookOutcome = { ok: true; result: SentEmailWebhookResultDs } | { ok: false; reason: string };
 
 // Plan 15 Phase 3: the core no longer composes or transports letters. It fires the
