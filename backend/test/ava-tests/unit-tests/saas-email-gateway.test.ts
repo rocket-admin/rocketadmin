@@ -30,7 +30,7 @@ test.serial('2xx with delivery result -> ok outcome with mapped fields', async (
 			new Response(JSON.stringify({ messageId: '<mid>', accepted: ['a@x.com'], rejected: [] }), { status: 201 }),
 	);
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.deepEqual(outcome, {
 		ok: true,
 		result: { messageId: '<mid>', accepted: ['a@x.com'], rejected: [], deliveryError: undefined },
@@ -45,7 +45,7 @@ test.serial('2xx best-effort rejection -> ok outcome carrying the saas delivery 
 			}),
 	);
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.true(outcome.ok);
 	if (outcome.ok) {
 		t.deepEqual(outcome.result.rejected, ['a@x.com']);
@@ -56,7 +56,7 @@ test.serial('2xx best-effort rejection -> ok outcome carrying the saas delivery 
 test.serial('2xx with non-JSON body -> ok outcome with empty arrays', async (t) => {
 	stubFetch(async () => new Response('not json', { status: 201 }));
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.deepEqual(outcome, {
 		ok: true,
 		result: { messageId: undefined, accepted: [], rejected: [], deliveryError: undefined },
@@ -66,19 +66,22 @@ test.serial('2xx with non-JSON body -> ok outcome with empty arrays', async (t) 
 test.serial('non-2xx with JSON message -> http status and body message in the reason', async (t) => {
 	stubFetch(
 		async () =>
-			new Response(JSON.stringify({ message: 'Missing email param "link" for email type "reminder"' }), {
+			new Response(JSON.stringify({ message: 'Missing email param "link" for email type "company_2fa_enabled"' }), {
 				status: 400,
 			}),
 	);
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
-	t.deepEqual(outcome, { ok: false, reason: 'http 400: Missing email param "link" for email type "reminder"' });
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
+	t.deepEqual(outcome, {
+		ok: false,
+		reason: 'http 400: Missing email param "link" for email type "company_2fa_enabled"',
+	});
 });
 
 test.serial('non-2xx without body -> bare http status reason', async (t) => {
 	stubFetch(async () => new Response(null, { status: 401 }));
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.deepEqual(outcome, { ok: false, reason: 'http 401' });
 });
 
@@ -87,7 +90,7 @@ test.serial('network error -> "fetch failed" reason', async (t) => {
 		throw new TypeError('fetch failed');
 	});
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.false(outcome.ok);
 	if (outcome.ok === false) {
 		t.true(outcome.reason.startsWith('fetch failed:'));
@@ -99,7 +102,7 @@ test.serial('abort timeout -> named timeout reason', async (t) => {
 		throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' });
 	});
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.deepEqual(outcome, { ok: false, reason: 'timed out after 4000ms' });
 });
 
@@ -111,7 +114,7 @@ test.serial('IS_SAAS unset -> suppression names itself without any network call'
 		return new Response(null, { status: 201 });
 	});
 	const gateway = new SaasEmailGatewayService(loggerStub);
-	const outcome = await gateway.sendEmail('reminder', 'a@x.com', {});
+	const outcome = await gateway.sendEmail('company_2fa_enabled', 'a@x.com', {});
 	t.deepEqual(outcome, { ok: false, reason: 'suppressed: not SaaS' });
 	t.false(fetchCalled);
 });

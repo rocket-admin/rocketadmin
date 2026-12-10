@@ -162,18 +162,6 @@ export const userCustomRepositoryExtension: IUserRepository = {
 		return user;
 	},
 
-	async findUsersWithoutLogs(): Promise<Array<UserEntity>> {
-		const usersQb = this.createQueryBuilder('user')
-			.leftJoinAndSelect('user.groups', 'group')
-			.leftJoinAndSelect('group.connection', 'connection')
-			.leftJoinAndSelect('connection.logs', 'tableLogs')
-			.leftJoinAndSelect('user.user_action', 'user_action')
-			.andWhere('user_action.mail_sent = :mail_sent', { mail_sent: false })
-			.orWhere('user_action.id is null')
-			.andWhere('tableLogs.id is null');
-		return await usersQb.getMany();
-	},
-
 	async findOneUserByGitHubId(gitHubId: number): Promise<UserEntity> {
 		const userQb = this.createQueryBuilder('user')
 			.leftJoinAndSelect('user.github_user_identifier', 'github_user_identifier')

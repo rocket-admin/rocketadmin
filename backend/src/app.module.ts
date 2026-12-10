@@ -17,7 +17,6 @@ import { CompanyTabTitleModule } from './entities/company-tab-title/company-tab-
 import { ConnectionModule } from './entities/connection/connection.module.js';
 import { ConnectionPropertiesModule } from './entities/connection-properties/connection-properties.module.js';
 import { ConversionModule } from './entities/convention/conversion.module.js';
-import { CronJobsModule } from './entities/cron-jobs/cron-jobs.module.js';
 import { CustomFieldModule } from './entities/custom-field/custom-field.module.js';
 import { DemoDataModule } from './entities/demo-data/demo-deta.module.js';
 import { EmailModule } from './entities/email/email/email.module.js';
@@ -90,7 +89,6 @@ import { GetHelloUseCase } from './use-cases-app/get-hello.use.case.js';
 		TableWidgetModule,
 		UserModule,
 		UserActionModule,
-		CronJobsModule,
 		DatabaseModule,
 		SharedModule,
 		TableActionModule,

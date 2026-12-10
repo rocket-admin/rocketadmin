@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
-import Mail from 'nodemailer/lib/mailer/index.js';
 import SMTPTransport from 'nodemailer/lib/smtp-transport/index.js';
 import * as nunjucks from 'nunjucks';
 import PQueue from 'p-queue';
@@ -24,40 +23,11 @@ import { IMessage } from './email.interface.js';
 
 const SMTP_SEND_TIMEOUT_MS = 4000;
 
-export interface ICronMessagingResults {
-	email: string;
-	messageId?: string;
-	accepted?: Array<string | Mail.Address>;
-	rejected?: Array<string | Mail.Address>;
-	// Set when the dispatch failed or was suppressed. The Slack cron report
-	// groups failures by this string.
-	failureReason?: string;
-}
-
-// Reminder-cron view of one dispatch: either a transporter result or a named
-// failure reason. Transactional callers keep the info|null contract instead.
+// One dispatch: either a transporter result or a named failure reason. The public send* methods
+// keep the info|null contract instead.
 export type EmailDispatchOutcome =
 	| { ok: true; info: SMTPTransport.SentMessageInfo; deliveryError?: string }
 	| { ok: false; reason: string };
-
-export function mapReminderOutcomeToCronResult(email: string, outcome: EmailDispatchOutcome): ICronMessagingResults {
-	if (outcome.ok === false) {
-		return { email, failureReason: outcome.reason };
-	}
-	const { messageId, accepted, rejected } = outcome.info;
-	const base: ICronMessagingResults = {
-		email,
-		messageId: messageId ? messageId : undefined,
-		accepted: accepted ? accepted : undefined,
-		rejected: rejected ? rejected : undefined,
-	};
-	// The saas webhook is best-effort: an SMTP failure still comes back as 2xx with
-	// the address in `rejected`. Surface it as a failure, not a success row.
-	if (!accepted || accepted.length === 0) {
-		base.failureReason = `rejected by saas transporter${outcome.deliveryError ? `: ${outcome.deliveryError}` : ''}`;
-	}
-	return base;
-}
 
 // Every public send* method builds the letter parameters (including the legacy link
 // computation with linkBase/customCompanyDomain handling) and hands them to the
@@ -89,31 +59,6 @@ export class EmailService {
 			tableName,
 			primaryKeyValuesArray,
 		});
-	}
-
-	public async sendRemindersToUsers(userEmails: Array<string>): Promise<Array<ICronMessagingResults>> {
-		const queue = new PQueue({ concurrency: 3 });
-
-		const mailingResults: Array<ICronMessagingResults> = [];
-
-		for (const email of userEmails) {
-			try {
-				const outcome = await queue.add(async () => {
-					return await this.dispatchEmailWithOutcome('reminder', email, {});
-				});
-				mailingResults.push(
-					mapReminderOutcomeToCronResult(email, outcome ?? { ok: false, reason: 'dispatch returned no outcome' }),
-				);
-			} catch (error) {
-				this.logger.error(`Failed to send reminder to ${email}: ${getErrorMessage(error)}`);
-				Sentry.captureException(error);
-				mailingResults.push({ email, failureReason: `dispatch threw: ${getErrorMessage(error)}` });
-			}
-		}
-
-		await queue.onIdle();
-
-		return mailingResults;
 	}
 
 	public async send2faEnabledInCompany(
@@ -222,10 +167,9 @@ export class EmailService {
 	// - SaaS mode   -> saas-side composer webhook, mapped onto a SentMessageInfo-compatible
 	//                  object (a failure never fails the parent operation).
 	// - self-hosted -> composed locally and sent through the configured SMTP server; suppressed
-	//                  when none is configured. The reminder is SaaS onboarding copy and never
-	//                  leaves a self-hosted instance.
-	// Transactional callers use this null-contract wrapper; the reminder cron uses
-	// dispatchEmailWithOutcome so the failure reason survives into its Slack report.
+	//                  when none is configured.
+	// The callers use this wrapper with the null contract. `dispatchEmailWithOutcome` keeps the
+	// failure reason for the logs.
 	private async dispatchEmail(
 		type: string,
 		to: string,
@@ -267,9 +211,6 @@ export class EmailService {
 		to: string,
 		params: Record<string, unknown>,
 	): Promise<EmailDispatchOutcome> {
-		if (type === 'reminder') {
-			return { ok: false, reason: 'suppressed: reminder is SaaS-only' };
-		}
 		if (!this.emailConfigService.isConfigured()) {
 			this.logger.warn(
 				`Email "${type}" to ${to} not sent: no SMTP server configured (set EMAIL_CONFIG_STRING or EMAIL_SERVICE_HOST)`,

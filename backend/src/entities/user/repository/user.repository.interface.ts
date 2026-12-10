@@ -39,8 +39,6 @@ export interface IUserRepository {
 
 	getTrue(): Promise<boolean>;
 
-	findUsersWithoutLogs(): Promise<Array<UserEntity>>;
-
 	findOneUserByGitHubId(gitHubId: number): Promise<UserEntity>;
 
 	findOneUserByEmailAndCompanyId(email: string, companyId: string | null): Promise<UserEntity | null>;
