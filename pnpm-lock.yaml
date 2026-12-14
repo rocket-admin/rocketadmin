@@ -22,6 +22,7 @@ overrides:
   fast-xml-builder@=1.1.5: '>=1.1.6'
   brace-expansion@>=5.0.0 <5.0.6: '>=5.0.6'
   axios@<1.21.0: '>=1.21.0'
+  mysql2: ~3.25.0
 
 importers:
 
@@ -99,7 +100,7 @@ importers:
         version: 6.8.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)
       '@nestjs/typeorm':
         specifier: ^12.0.3
-        version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.26.6(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))
+        version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.25.0(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))
       '@rocketadmin/shared-code':
         specifier: workspace:*
         version: link:../shared-code
@@ -189,7 +190,7 @@ importers:
         version: 9.0.3
       knex:
         specifier: 3.3.0
-        version: 3.3.0(mysql2@3.26.6(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4)
+        version: 3.3.0(mysql2@3.25.0(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4)
       lru-cache:
         specifier: ^11.6.0
         version: 11.6.0
@@ -243,7 +244,7 @@ importers:
         version: 4.1.1
       typeorm:
         specifier: 1.1.4
-        version: 1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.26.6(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
+        version: 1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.25.0(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
       typeorm-pglite:
         specifier: ^0.3.4
         version: 0.3.4(@electric-sql/pglite@0.5.17)
@@ -422,7 +423,7 @@ importers:
         version: 9.0.3
       knex:
         specifier: ^3.3.0
-        version: 3.3.0(mysql2@3.26.6(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4)
+        version: 3.3.0(mysql2@3.25.0(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4)
       lru-cache:
         specifier: ^11.6.0
         version: 11.6.0
@@ -430,8 +431,8 @@ importers:
         specifier: ^7.10.0
         version: 7.10.0(socks@2.8.7)
       mysql2:
-        specifier: ^3.26.6
-        version: 3.26.6(@types/node@24.19.5)
+        specifier: ~3.25.0
+        version: 3.25.0(@types/node@24.19.5)
       nanoid:
         specifier: ^6.0.2
         version: 6.0.2
@@ -3846,8 +3847,8 @@ packages:
     resolution: {integrity: sha512-gSrprq0fJ3EiOErzjdIZrjysVVmJ4uu1QWfCDss5LypA5OXvrMje5Ym5z6V6RLyJ2eF87lasX7t6a0AnFvZblg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  mysql2@3.26.6:
-    resolution: {integrity: sha512-Yspjv8EiJ/L5e7F4I/bOGyMBr46WMRlEwouEBQPmZmGoYVwbAPLcgJC8ebULQ9kmTguLoB9YwKWGCTfJeDPg7g==}
+  mysql2@3.25.0:
+    resolution: {integrity: sha512-uImBgrg4QjhwsTPT345hT0hBV55/QVX14AaO9J2H9qpVck6OCJ6w/j4tARZLdR0O0K91qtoE1C8YfTqg/I3j+A==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
@@ -4794,7 +4795,7 @@ packages:
       ioredis: ^5.0.4 || ^6.0.0
       mongodb: ^7.0.0
       mssql: ^12.0.0
-      mysql2: ^3.15.3
+      mysql2: ~3.25.0
       oracledb: ^6.3.0 || ^7.0.0 || ^26.0.0
       pg: ^8.5.1
       pg-native: ^3.0.0
@@ -6189,13 +6190,13 @@ snapshots:
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
 
-  '@nestjs/typeorm@12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.26.6(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))':
+  '@nestjs/typeorm@12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.25.0(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)))':
     dependencies:
       '@nestjs/common': 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
       rxjs: 7.8.2
-      typeorm: 1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.26.6(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
+      typeorm: 1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.25.0(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3))
 
   '@noble/hashes@1.8.0': {}
 
@@ -8216,7 +8217,7 @@ snapshots:
       jwa: 2.0.1
       safe-buffer: 5.2.1
 
-  knex@3.3.0(mysql2@3.26.6(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4):
+  knex@3.3.0(mysql2@3.25.0(@types/node@24.19.5))(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(tedious@20.4.4):
     dependencies:
       colorette: 2.0.19
       commander: 10.0.1
@@ -8233,7 +8234,7 @@ snapshots:
       tarn: 3.1.2
       tildify: 2.0.0
     optionalDependencies:
-      mysql2: 3.26.6(@types/node@24.19.5)
+      mysql2: 3.25.0(@types/node@24.19.5)
       pg: 8.23.1
       pg-query-stream: 4.17.1(pg@8.23.1)
       tedious: 20.4.4
@@ -8474,7 +8475,7 @@ snapshots:
 
   mute-stream@4.0.0: {}
 
-  mysql2@3.26.6(@types/node@24.19.5):
+  mysql2@3.25.0(@types/node@24.19.5):
     dependencies:
       '@types/node': 24.19.5
       aws-ssl-profiles: 1.1.2
@@ -9456,7 +9457,7 @@ snapshots:
     dependencies:
       '@electric-sql/pglite': 0.5.17
 
-  typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.26.6(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)):
+  typeorm@1.1.4(mongodb@7.10.0(socks@2.8.7))(mysql2@3.25.0(@types/node@24.19.5))(oracledb@26.1.0)(pg-query-stream@4.17.1(pg@8.23.1))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.9.1))(ts-node@10.9.2(@types/node@24.19.5)(typescript@6.0.3)):
     dependencies:
       '@sqltools/formatter': 1.2.5
       ansis: 4.5.0
@@ -9470,7 +9471,7 @@ snapshots:
       yargs: 18.2.0
     optionalDependencies:
       mongodb: 7.10.0(socks@2.8.7)
-      mysql2: 3.26.6(@types/node@24.19.5)
+      mysql2: 3.25.0(@types/node@24.19.5)
       oracledb: 26.1.0
       pg: 8.23.1
       pg-query-stream: 4.17.1(pg@8.23.1)
