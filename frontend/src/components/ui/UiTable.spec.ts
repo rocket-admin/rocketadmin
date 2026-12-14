@@ -26,7 +26,7 @@ function mountTable(props: Record<string, unknown> = {}, slots: Record<string, u
 	return mount(UiTable, {
 		props: { columns: COLUMNS, rows: ROWS, rowKey: 'id', ...props },
 		slots,
-	} as Parameters<typeof mount>[1]);
+	} as Parameters<typeof mount<typeof UiTable>>[1]);
 }
 
 const bodyText = (wrapper: ReturnType<typeof mountTable>, column: number) =>
