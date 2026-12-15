@@ -4,6 +4,7 @@ import { createTestPostgresTableWithSchema } from '../../utils/create-test-table
 // The table e2e tests for PostgreSQL with a schema. The tests are in
 // `test/suites/table-e2e.suite.ts`.
 defineTableE2eTests({
+	setup: 'selfHosted',
 	connection: (data) => data.connectionToPostgresSchema,
 	createTestTable: (connectionParams) => createTestPostgresTableWithSchema(connectionParams),
 	primaryKeyDataType: 'integer',
@@ -11,5 +12,7 @@ defineTableE2eTests({
 	rowsOnFirstPageOfSearchWithRange: 1,
 	hasNoCacheStructureTests: true,
 	skipsPrimaryKeyErrorTestsOfGetRow: false,
+	hasBulkUpdateTest: false,
+	csvTests: 'none',
 	hasInAndBetweenFilterTests: false,
 });

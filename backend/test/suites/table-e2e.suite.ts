@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable security/detect-object-injection */
+import fs from 'node:fs';
+import os from 'node:os';
+import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -37,6 +40,10 @@ import { TestUtils } from '../utils/test.utils.js';
 type TestData = ReturnType<typeof getTestData>;
 
 export interface TableEngineProfile {
+	// The mode of the backend that the file tests. `selfHosted` removes `IS_SAAS` and makes the
+	// initial user, as the files of `non-saas-tests/` did. `saas` does not do these two steps, as
+	// the files of `saas-tests/` did. A saas file gets its users from the saas service.
+	setup: 'selfHosted' | 'saas';
 	// The connection of this engine in the test data.
 	connection: (data: TestData) => any;
 	// Makes the test table with its 42 rows. Each engine has its own function for it.
@@ -54,6 +61,13 @@ export interface TableEngineProfile {
 	// True when the engine skips two tests of `GET /table/row/:slug`: the request without a
 	// primary key, and the request with an incorrect name of the primary key.
 	skipsPrimaryKeyErrorTestsOfGetRow: boolean;
+	// True when the file has the test of `PUT /table/rows/update/:connectionId`. Only saas copies
+	// had it.
+	hasBulkUpdateTest: boolean;
+	// The CSV tests: two tests of the export and one test of the import. Only saas copies had
+	// them. Before the import, the test changes the ids in the file (`idsChanged`) or removes the
+	// id column (`idColumnDropped`, for an engine that does not accept an id in an insert).
+	csvTests: 'none' | 'idsChanged' | 'idColumnDropped';
 	// True when the engine has the four tests of the IN and BETWEEN filters. Only the MySQL copy
 	// had them when the copies became one suite.
 	hasInAndBetweenFilterTests: boolean;
@@ -71,7 +85,9 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 	let currentTest;
 
 	test.before(async () => {
-		setSaasEnvVariable();
+		if (engine.setup === 'selfHosted') {
+			setSaasEnvVariable();
+		}
 		const moduleFixture = await Test.createTestingModule({
 			imports: [ApplicationModule, DatabaseModule],
 			providers: [DatabaseService, TestUtils],
@@ -89,7 +105,9 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 			}),
 		);
 		await app.init();
-		await createInitialTestUser(app);
+		if (engine.setup === 'selfHosted') {
+			await createInitialTestUser(app);
+		}
 		app.getHttpServer().listen(0);
 	});
 
@@ -3183,6 +3201,74 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 		},
 	);
 
+	if (engine.hasBulkUpdateTest) {
+		currentTest = 'PUT /table/rows/update/:connectionId';
+
+		test.serial(`${currentTest} should update multiple rows and return result`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
+				await engine.createTestTable(connectionToTestDB);
+
+			testTables.push(testTableName);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+
+			const fakeName = faker.person.firstName();
+			const fakeMail = faker.internet.email();
+
+			const requestData = {
+				primaryKeys: [{ id: 1 }, { id: 2 }],
+				newValues: {
+					[testTableColumnName]: fakeName,
+					[testTableSecondColumnName]: fakeMail,
+				},
+			};
+
+			const updateRowInTableResponse = await request(app.getHttpServer())
+				.put(`/table/rows/update/${createConnectionRO.id}?tableName=${testTableName}`)
+				.send(JSON.stringify(requestData))
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+
+			const updateRowInTableRO = JSON.parse(updateRowInTableResponse.text);
+
+			t.is(updateRowInTableResponse.status, 200);
+			t.is(updateRowInTableRO.success, true);
+
+			// check that the rows were updated
+			const firstRowResponse = await request(app.getHttpServer())
+				.get(`/table/row/${createConnectionRO.id}?tableName=${testTableName}&id=1`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+
+			const firstRow = JSON.parse(firstRowResponse.text);
+			t.is(firstRowResponse.status, 200);
+			t.is(firstRow.row[testTableColumnName], fakeName);
+			t.is(firstRow.row[testTableSecondColumnName], fakeMail);
+
+			const secondRowResponse = await request(app.getHttpServer())
+				.get(`/table/row/${createConnectionRO.id}?tableName=${testTableName}&id=2`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+
+			const secondRow = JSON.parse(secondRowResponse.text);
+			t.is(secondRowResponse.status, 200);
+			t.is(secondRow.row[testTableColumnName], fakeName);
+			t.is(secondRow.row[testTableSecondColumnName], fakeMail);
+		});
+	}
+
 	currentTest = 'DELETE /table/row/:slug';
 
 	test.serial(`${currentTest} should delete row in table and return result`, async (t) => {
@@ -4051,6 +4137,265 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 			t.is(getTableRowsRO.rows.length, 6);
 			const returnedIds = getTableRowsRO.rows.map((row) => row.id).sort((a, b) => a - b);
 			t.deepEqual(returnedIds, [20, 21, 22, 23, 24, 25]);
+		});
+	}
+
+	if (engine.csvTests !== 'none') {
+		currentTest = 'GET table/csv/:slug';
+
+		test.serial(`${currentTest} should return csv file with table data`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+
+			const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
+				await engine.createTestTable(connectionToTestDB);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+
+			const getTableCsvResponse = await request(app.getHttpServer())
+				.post(`/table/csv/export/${createConnectionRO.id}?tableName=${testTableName}`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'text/csv')
+				.set('Accept', 'text/csv');
+
+			if (getTableCsvResponse.status !== 201) {
+				console.log(getTableCsvResponse.text);
+			}
+			t.is(getTableCsvResponse.status, 201);
+			const fileName = `${testTableName}.csv`;
+			const downloadedFilePatch = join(os.tmpdir(), fileName);
+
+			// eslint-disable-next-line security/detect-non-literal-fs-filename
+			fs.writeFileSync(downloadedFilePatch, getTableCsvResponse.body);
+
+			// eslint-disable-next-line security/detect-non-literal-fs-filename
+			const isFileExists = fs.existsSync(downloadedFilePatch);
+			t.is(isFileExists, true);
+		});
+
+		test.serial(
+			`${currentTest} should return csv file with table data with search, with pagination, with sorting,
+		with search and pagination: page=1, perPage=2 and DESC sorting`,
+			async (t) => {
+				const connectionToTestDB = engine.connection(getTestData(mockFactory));
+				const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+
+				const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
+					await engine.createTestTable(connectionToTestDB);
+
+				const createConnectionResponse = await request(app.getHttpServer())
+					.post('/connection')
+					.send(connectionToTestDB)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+				const createConnectionRO = JSON.parse(createConnectionResponse.text);
+				t.is(createConnectionResponse.status, 201);
+
+				const createTableSettingsDTO = mockFactory.generateTableSettings(
+					createConnectionRO.id,
+					testTableName,
+					[testTableColumnName],
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+				);
+
+				const createPersonalTableSettingsDTO = mockFactory.generatePersonalTableSettingsDto(
+					undefined,
+					3,
+					QueryOrderingEnum.DESC,
+					'id',
+				);
+
+				const createPersonalTableSettingsResponse = await request(app.getHttpServer())
+					.put(`/settings/personal/${createConnectionRO.id}`)
+					.query({ tableName: testTableName })
+					.send(createPersonalTableSettingsDTO)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+
+				t.is(createPersonalTableSettingsResponse.status, 200);
+
+				const createTableSettingsResponse = await request(app.getHttpServer())
+					.post(`/settings?connectionId=${createConnectionRO.id}&tableName=${testTableName}`)
+					.send(createTableSettingsDTO)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+				t.is(createTableSettingsResponse.status, 201);
+
+				const getTableCsvResponse = await request(app.getHttpServer())
+					.post(
+						`/table/csv/export/${createConnectionRO.id}?tableName=${testTableName}&search=${testSearchedUserName}&page=1&perPage=2`,
+					)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'text/csv')
+					.set('Accept', 'text/csv');
+
+				if (getTableCsvResponse.status !== 201) {
+					console.log(getTableCsvResponse.text);
+				}
+				t.is(getTableCsvResponse.status, 201);
+				const fileName = `${testTableName}.csv`;
+				const downloadedFilePatch = join(os.tmpdir(), fileName);
+
+				// eslint-disable-next-line security/detect-non-literal-fs-filename
+				fs.writeFileSync(downloadedFilePatch, getTableCsvResponse.body);
+
+				// eslint-disable-next-line security/detect-non-literal-fs-filename
+				const isFileExists = fs.existsSync(downloadedFilePatch);
+				t.is(isFileExists, true);
+			},
+		);
+
+		currentTest = 'POST /table/csv/import/:slug';
+		test.serial(`${currentTest} should import csv file with table data`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+
+			const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
+				await engine.createTestTable(connectionToTestDB);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+
+			const createTableSettingsDTO = mockFactory.generateTableSettings(
+				createConnectionRO.id,
+				testTableName,
+				[testTableColumnName],
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+			);
+
+			const createPersonalTableSettingsDTO = mockFactory.generatePersonalTableSettingsDto(
+				undefined,
+				3,
+				QueryOrderingEnum.DESC,
+				'id',
+			);
+
+			const createPersonalTableSettingsResponse = await request(app.getHttpServer())
+				.put(`/settings/personal/${createConnectionRO.id}`)
+				.query({ tableName: testTableName })
+				.send(createPersonalTableSettingsDTO)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+
+			t.is(createPersonalTableSettingsResponse.status, 200);
+
+			const createTableSettingsResponse = await request(app.getHttpServer())
+				.post(`/settings?connectionId=${createConnectionRO.id}&tableName=${testTableName}`)
+				.send(createTableSettingsDTO)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			t.is(createTableSettingsResponse.status, 201);
+
+			const getTableCsvResponse = await request(app.getHttpServer())
+				.post(
+					`/table/csv/export/${createConnectionRO.id}?tableName=${testTableName}&search=${testSearchedUserName}&page=1&perPage=2`,
+				)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'text/csv')
+				.set('Accept', 'text/csv');
+
+			if (getTableCsvResponse.status !== 201) {
+				console.log(getTableCsvResponse.text);
+			}
+			t.is(getTableCsvResponse.status, 201);
+			const fileName = `${testTableName}.csv`;
+			const downloadedFilePatch = join(os.tmpdir(), fileName);
+
+			// eslint-disable-next-line security/detect-non-literal-fs-filename
+			fs.writeFileSync(downloadedFilePatch, getTableCsvResponse.body);
+			// eslint-disable-next-line security/detect-non-literal-fs-filename
+			const isFileExists = fs.existsSync(downloadedFilePatch);
+			t.is(isFileExists, true);
+
+			function changeIdFieldsValuesInCsvFile(filePatch: string) {
+				// eslint-disable-next-line security/detect-non-literal-fs-filename
+				const fileContent = fs.readFileSync(filePatch).toString();
+				const rows = fileContent.split('\n');
+				const newRows = rows.map((row, index) => {
+					if (index === 0) {
+						return row;
+					}
+					const columns = row.split(',');
+					if (columns.length === 1) {
+						return row;
+					}
+					columns[0] = `5${index}`;
+					return columns.join(',');
+				});
+				return newRows.join('\n');
+			}
+
+			function deleteIdColumnsInCSVFile(filePatch: string) {
+				// eslint-disable-next-line security/detect-non-literal-fs-filename
+				const fileContent = fs.readFileSync(filePatch).toString();
+				const rows = fileContent.split('\n');
+				const newRows = rows.map((row) => {
+					const columns = row.split(',');
+					if (columns.length === 1) {
+						return row;
+					}
+					columns.shift();
+					return columns.join(',');
+				});
+				return newRows.join('\n');
+			}
+
+			const newFileContent =
+				engine.csvTests === 'idColumnDropped'
+					? deleteIdColumnsInCSVFile(downloadedFilePatch)
+					: changeIdFieldsValuesInCsvFile(downloadedFilePatch);
+			// eslint-disable-next-line security/detect-non-literal-fs-filename
+			fs.writeFileSync(downloadedFilePatch, newFileContent);
+
+			const importCsvResponse = await request(app.getHttpServer())
+				.post(`/table/csv/import/${createConnectionRO.id}?tableName=${testTableName}`)
+				.attach('file', downloadedFilePatch)
+				.set('Cookie', firstUserToken)
+				.set('Accept', 'application/json');
+
+			const _importCsvResponseRO = JSON.parse(importCsvResponse.text);
+			t.is(importCsvResponse.status, 201);
+
+			//checking that the lines was added
+
+			const getTableRowsResponse = await request(app.getHttpServer())
+				.get(`/table/rows/${createConnectionRO.id}?tableName=${testTableName}&page=1&perPage=50`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+
+			const getTableRowsRO = JSON.parse(getTableRowsResponse.text);
+			t.is(getTableRowsResponse.status, 200);
+			const addedRows = getTableRowsRO.rows.filter((row: Record<string, any>) => row.id > testEntitiesSeedsCount);
+			t.is(addedRows.length, 2);
 		});
 	}
 }
