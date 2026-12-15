@@ -27,7 +27,8 @@
 		"redis": "^6.4.0",
 		"ssh2": "^1.17.0",
 		"tedious": "^20.4.4",
-		"tunnel-ssh": "5.2.0"
+		"tunnel-ssh": "5.2.0",
+		"uuid": "^14.0.3"
 	},
 	"devDependencies": {
 		"@types/oracledb": "^26.0.1",
