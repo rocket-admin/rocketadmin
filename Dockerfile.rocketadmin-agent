@@ -5,8 +5,8 @@ RUN groupadd -r -g 1001 appuser && useradd -r -u 1001 -g appuser -d /app -s /sbi
 WORKDIR /app
 RUN apt-get update && apt-get install -y netcat-openbsd make gcc g++ python3 libxml2
 
-RUN npm install -g pnpm@10.33.0
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc /app/
+RUN npm install -g pnpm@11.29.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
 COPY shared-code /app/shared-code
 COPY rocketadmin-agent /app/rocketadmin-agent
 RUN pnpm install --frozen-lockfile

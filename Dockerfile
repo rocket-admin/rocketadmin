@@ -2,7 +2,7 @@ FROM node:24.24.0-slim AS front_builder
 ARG VERSION
 ARG SAAS
 SHELL ["/bin/bash", "-c"]
-RUN npm install -g pnpm@10.33.0
+RUN npm install -g pnpm@11.29.1
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml /app/frontend/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
@@ -31,8 +31,8 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-RUN npm install -g pnpm@10.33.0
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc /app/
+RUN npm install -g pnpm@11.29.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
 COPY backend /app/backend
 COPY shared-code /app/shared-code
 COPY rocketadmin-agent /app/rocketadmin-agent

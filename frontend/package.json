@@ -86,5 +86,5 @@
 		"vue-eslint-parser": "^10.5.1",
 		"vue-tsc": "^3.4.1"
 	},
-	"packageManager": "pnpm@10.33.0"
+	"packageManager": "pnpm@11.29.1"
 }

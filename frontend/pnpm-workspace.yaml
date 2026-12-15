@@ -2,9 +2,13 @@
 packages:
   - .
 
-# vue-demi's postinstall only switches between Vue 2/3 builds; the default Vue 3 build is what we need.
-ignoredBuiltDependencies:
+# A `false` value tells pnpm not to run the build scripts of the package.
+# The install fails when a package with build scripts is not in this list (pnpm 11).
+allowBuilds:
+  # The postinstall script of core-js only shows a message. pnpm 10 did not run it.
+  core-js: false
   # esbuild's postinstall only re-checks the platform binary, which pnpm already installs as an
   # optional dependency.
-  - esbuild
-  - vue-demi
+  esbuild: false
+  # vue-demi's postinstall only switches between Vue 2/3 builds; the default Vue 3 build is what we need.
+  vue-demi: false
