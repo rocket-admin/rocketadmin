@@ -51,12 +51,18 @@ export interface TableEngineProfile {
 	// True when the engine has the six tests of `GET /table/structure/no-cache/:slug`. The MSSQL
 	// copy did not have them.
 	hasNoCacheStructureTests: boolean;
+	// True when the engine skips two tests of `GET /table/row/:slug`: the request without a
+	// primary key, and the request with an incorrect name of the primary key.
+	skipsPrimaryKeyErrorTestsOfGetRow: boolean;
 	// True when the engine has the four tests of the IN and BETWEEN filters. Only the MySQL copy
 	// had them when the copies became one suite.
 	hasInAndBetweenFilterTests: boolean;
 }
 
 export function defineTableE2eTests(engine: TableEngineProfile): void {
+	// The MSSQL copy with a schema had `test.skip` on two tests of `GET /table/row/:slug`.
+	const primaryKeyErrorTest = engine.skipsPrimaryKeyErrorTestsOfGetRow ? test.skip : test.serial;
+
 	const mockFactory = new MockFactory();
 	let app: INestApplication;
 	let _testUtils: TestUtils;
@@ -3725,35 +3731,38 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 		t.is(message, Messages.TABLE_NOT_FOUND);
 	});
 
-	test.serial(`${currentTest} should throw an exception, when primary key is not passed in request`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
-			await engine.createTestTable(connectionToTestDB);
+	primaryKeyErrorTest(
+		`${currentTest} should throw an exception, when primary key is not passed in request`,
+		async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName, testTableColumnName, testEntitiesSeedsCount, testTableSecondColumnName } =
+				await engine.createTestTable(connectionToTestDB);
 
-		testTables.push(testTableName);
+			testTables.push(testTableName);
 
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
 
-		const foundRowInTableResponse = await request(app.getHttpServer())
-			.get(`/table/row/${createConnectionRO.id}?tableName=${testTableName}&`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
+			const foundRowInTableResponse = await request(app.getHttpServer())
+				.get(`/table/row/${createConnectionRO.id}?tableName=${testTableName}&`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
 
-		t.is(foundRowInTableResponse.status, 400);
-		const { message } = JSON.parse(foundRowInTableResponse.text);
-		t.is(message, Messages.PRIMARY_KEY_INVALID);
-	});
+			t.is(foundRowInTableResponse.status, 400);
+			const { message } = JSON.parse(foundRowInTableResponse.text);
+			t.is(message, Messages.PRIMARY_KEY_INVALID);
+		},
+	);
 
-	test.serial(
+	primaryKeyErrorTest(
 		`${currentTest} should throw an exception, when primary key passed in request has incorrect name`,
 		async (t) => {
 			const connectionToTestDB = engine.connection(getTestData(mockFactory));

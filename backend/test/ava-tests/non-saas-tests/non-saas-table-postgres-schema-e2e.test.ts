@@ -10,5 +10,6 @@ defineTableE2eTests({
 	searchedDescription: '5',
 	rowsOnFirstPageOfSearchWithRange: 1,
 	hasNoCacheStructureTests: true,
+	skipsPrimaryKeyErrorTestsOfGetRow: false,
 	hasInAndBetweenFilterTests: false,
 });
