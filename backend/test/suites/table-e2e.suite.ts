@@ -45,6 +45,12 @@ export interface TableEngineProfile {
 	primaryKeyDataType: string;
 	// The text that the search test looks for in the second column.
 	searchedDescription: string;
+	// The number of rows on page 1 of the search with a `lt` and a `gt` filter and 2 rows for each
+	// page. The MSSQL copy had 2 here, and the MySQL copy and the PostgreSQL copy had 1.
+	rowsOnFirstPageOfSearchWithRange: number;
+	// True when the engine has the six tests of `GET /table/structure/no-cache/:slug`. The MSSQL
+	// copy did not have them.
+	hasNoCacheStructureTests: boolean;
 	// True when the engine has the four tests of the IN and BETWEEN filters. Only the MySQL copy
 	// had them when the copies became one suite.
 	hasInAndBetweenFilterTests: boolean;
@@ -1833,7 +1839,7 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 				t.is(Object.hasOwn(getTableRowsRO, 'rows'), true);
 				t.is(Object.hasOwn(getTableRowsRO, 'primaryColumns'), true);
 				t.is(Object.hasOwn(getTableRowsRO, 'pagination'), true);
-				t.is(getTableRowsRO.rows.length, 1);
+				t.is(getTableRowsRO.rows.length, engine.rowsOnFirstPageOfSearchWithRange);
 				t.is(Object.keys(getTableRowsRO.rows[0]).length, 5);
 
 				t.is(getTableRowsRO.rows[0].id, 38);
@@ -2327,62 +2333,9 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 		t.is(message, Messages.TABLE_NOT_FOUND);
 	});
 
-	currentTest = 'GET /table/structure/no-cache/:slug';
-	test.serial(`${currentTest} should return table structure without using cache`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName } = await engine.createTestTable(connectionToTestDB);
-
-		testTables.push(testTableName);
-
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
-
-		const getTableStructure = await request(app.getHttpServer())
-			.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		t.is(getTableStructure.status, 200);
-		const getTableStructureRO = JSON.parse(getTableStructure.text);
-
-		t.is(typeof getTableStructureRO, 'object');
-		t.is(typeof getTableStructureRO.structure, 'object');
-		t.is(getTableStructureRO.structure.length, 5);
-
-		for (const element of getTableStructureRO.structure) {
-			t.is(Object.hasOwn(element, 'column_name'), true);
-			t.is(Object.hasOwn(element, 'column_default'), true);
-			t.is(Object.hasOwn(element, 'data_type'), true);
-			t.is(Object.hasOwn(element, 'isExcluded'), true);
-			t.is(Object.hasOwn(element, 'isSearched'), true);
-		}
-
-		t.is(Object.hasOwn(getTableStructureRO, 'primaryColumns'), true);
-		t.is(Object.hasOwn(getTableStructureRO, 'foreignKeys'), true);
-
-		for (const element of getTableStructureRO.primaryColumns) {
-			t.is(Object.hasOwn(element, 'column_name'), true);
-			t.is(Object.hasOwn(element, 'data_type'), true);
-		}
-
-		for (const element of getTableStructureRO.foreignKeys) {
-			t.is(Object.hasOwn(element, 'referenced_column_name'), true);
-			t.is(Object.hasOwn(element, 'referenced_table_name'), true);
-			t.is(Object.hasOwn(element, 'constraint_name'), true);
-			t.is(Object.hasOwn(element, 'column_name'), true);
-		}
-	});
-
-	test.serial(
-		`${currentTest} should return the same payload shape as cached endpoint for the same table`,
-		async (t) => {
+	if (engine.hasNoCacheStructureTests) {
+		currentTest = 'GET /table/structure/no-cache/:slug';
+		test.serial(`${currentTest} should return table structure without using cache`, async (t) => {
 			const connectionToTestDB = engine.connection(getTestData(mockFactory));
 			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
 			const { testTableName } = await engine.createTestTable(connectionToTestDB);
@@ -2398,137 +2351,192 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 			const createConnectionRO = JSON.parse(createConnectionResponse.text);
 			t.is(createConnectionResponse.status, 201);
 
-			const cachedResponse = await request(app.getHttpServer())
-				.get(`/table/structure/${createConnectionRO.id}?tableName=${testTableName}`)
-				.set('Cookie', firstUserToken)
-				.set('Content-Type', 'application/json')
-				.set('Accept', 'application/json');
-
-			const noCacheResponse = await request(app.getHttpServer())
+			const getTableStructure = await request(app.getHttpServer())
 				.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
 				.set('Cookie', firstUserToken)
 				.set('Content-Type', 'application/json')
 				.set('Accept', 'application/json');
+			t.is(getTableStructure.status, 200);
+			const getTableStructureRO = JSON.parse(getTableStructure.text);
 
-			t.is(cachedResponse.status, 200);
-			t.is(noCacheResponse.status, 200);
+			t.is(typeof getTableStructureRO, 'object');
+			t.is(typeof getTableStructureRO.structure, 'object');
+			t.is(getTableStructureRO.structure.length, 5);
 
-			const cachedRO = JSON.parse(cachedResponse.text);
-			const noCacheRO = JSON.parse(noCacheResponse.text);
+			for (const element of getTableStructureRO.structure) {
+				t.is(Object.hasOwn(element, 'column_name'), true);
+				t.is(Object.hasOwn(element, 'column_default'), true);
+				t.is(Object.hasOwn(element, 'data_type'), true);
+				t.is(Object.hasOwn(element, 'isExcluded'), true);
+				t.is(Object.hasOwn(element, 'isSearched'), true);
+			}
 
-			t.deepEqual(
-				noCacheRO.structure.map((column) => column.column_name).sort(),
-				cachedRO.structure.map((column) => column.column_name).sort(),
-			);
-			t.is(noCacheRO.structure.length, cachedRO.structure.length);
-			t.deepEqual(Object.keys(noCacheRO).sort(), Object.keys(cachedRO).sort());
-		},
-	);
+			t.is(Object.hasOwn(getTableStructureRO, 'primaryColumns'), true);
+			t.is(Object.hasOwn(getTableStructureRO, 'foreignKeys'), true);
 
-	test.serial(`${currentTest} should reject access when connection id is not passed in request`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName } = await engine.createTestTable(connectionToTestDB);
+			for (const element of getTableStructureRO.primaryColumns) {
+				t.is(Object.hasOwn(element, 'column_name'), true);
+				t.is(Object.hasOwn(element, 'data_type'), true);
+			}
 
-		testTables.push(testTableName);
+			for (const element of getTableStructureRO.foreignKeys) {
+				t.is(Object.hasOwn(element, 'referenced_column_name'), true);
+				t.is(Object.hasOwn(element, 'referenced_table_name'), true);
+				t.is(Object.hasOwn(element, 'constraint_name'), true);
+				t.is(Object.hasOwn(element, 'column_name'), true);
+			}
+		});
 
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
-		createConnectionRO.id = '';
-		const getTableStructure = await request(app.getHttpServer())
-			.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		t.is(getTableStructure.status, 403);
-		const { message } = JSON.parse(getTableStructure.text);
-		t.is(message, Messages.DONT_HAVE_PERMISSIONS);
-	});
+		test.serial(
+			`${currentTest} should return the same payload shape as cached endpoint for the same table`,
+			async (t) => {
+				const connectionToTestDB = engine.connection(getTestData(mockFactory));
+				const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+				const { testTableName } = await engine.createTestTable(connectionToTestDB);
 
-	test.serial(`${currentTest} should return 403 when connection id is incorrect`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName } = await engine.createTestTable(connectionToTestDB);
+				testTables.push(testTableName);
 
-		testTables.push(testTableName);
+				const createConnectionResponse = await request(app.getHttpServer())
+					.post('/connection')
+					.send(connectionToTestDB)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+				const createConnectionRO = JSON.parse(createConnectionResponse.text);
+				t.is(createConnectionResponse.status, 201);
 
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
+				const cachedResponse = await request(app.getHttpServer())
+					.get(`/table/structure/${createConnectionRO.id}?tableName=${testTableName}`)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
 
-		createConnectionRO.id = faker.string.uuid();
-		const getTableStructure = await request(app.getHttpServer())
-			.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		t.is(getTableStructure.status, 403);
-		const { message } = JSON.parse(getTableStructure.text);
-		t.is(message, Messages.DONT_HAVE_PERMISSIONS);
-	});
+				const noCacheResponse = await request(app.getHttpServer())
+					.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
 
-	test.serial(`${currentTest} should throw an exception when tableName is not passed in request`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName } = await engine.createTestTable(connectionToTestDB);
+				t.is(cachedResponse.status, 200);
+				t.is(noCacheResponse.status, 200);
 
-		testTables.push(testTableName);
+				const cachedRO = JSON.parse(cachedResponse.text);
+				const noCacheRO = JSON.parse(noCacheResponse.text);
 
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
-		const tableName = '';
-		const getTableStructure = await request(app.getHttpServer())
-			.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${tableName}`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		t.is(getTableStructure.status, 400);
-		const { message } = JSON.parse(getTableStructure.text);
-		t.is(message, Messages.TABLE_NAME_MISSING);
-	});
+				t.deepEqual(
+					noCacheRO.structure.map((column) => column.column_name).sort(),
+					cachedRO.structure.map((column) => column.column_name).sort(),
+				);
+				t.is(noCacheRO.structure.length, cachedRO.structure.length);
+				t.deepEqual(Object.keys(noCacheRO).sort(), Object.keys(cachedRO).sort());
+			},
+		);
 
-	test.serial(`${currentTest} should throw an exception when tableName is incorrect`, async (t) => {
-		const connectionToTestDB = engine.connection(getTestData(mockFactory));
-		const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
-		const { testTableName } = await engine.createTestTable(connectionToTestDB);
+		test.serial(`${currentTest} should reject access when connection id is not passed in request`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName } = await engine.createTestTable(connectionToTestDB);
 
-		testTables.push(testTableName);
+			testTables.push(testTableName);
 
-		const createConnectionResponse = await request(app.getHttpServer())
-			.post('/connection')
-			.send(connectionToTestDB)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		const createConnectionRO = JSON.parse(createConnectionResponse.text);
-		t.is(createConnectionResponse.status, 201);
-		const tableName = faker.lorem.words(1);
-		const getTableStructure = await request(app.getHttpServer())
-			.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${tableName}`)
-			.set('Cookie', firstUserToken)
-			.set('Content-Type', 'application/json')
-			.set('Accept', 'application/json');
-		t.is(getTableStructure.status, 400);
-		const { message } = JSON.parse(getTableStructure.text);
-		t.is(message, Messages.TABLE_NOT_FOUND);
-	});
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+			createConnectionRO.id = '';
+			const getTableStructure = await request(app.getHttpServer())
+				.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			t.is(getTableStructure.status, 403);
+			const { message } = JSON.parse(getTableStructure.text);
+			t.is(message, Messages.DONT_HAVE_PERMISSIONS);
+		});
+
+		test.serial(`${currentTest} should return 403 when connection id is incorrect`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName } = await engine.createTestTable(connectionToTestDB);
+
+			testTables.push(testTableName);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+
+			createConnectionRO.id = faker.string.uuid();
+			const getTableStructure = await request(app.getHttpServer())
+				.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${testTableName}`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			t.is(getTableStructure.status, 403);
+			const { message } = JSON.parse(getTableStructure.text);
+			t.is(message, Messages.DONT_HAVE_PERMISSIONS);
+		});
+
+		test.serial(`${currentTest} should throw an exception when tableName is not passed in request`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName } = await engine.createTestTable(connectionToTestDB);
+
+			testTables.push(testTableName);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+			const tableName = '';
+			const getTableStructure = await request(app.getHttpServer())
+				.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${tableName}`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			t.is(getTableStructure.status, 400);
+			const { message } = JSON.parse(getTableStructure.text);
+			t.is(message, Messages.TABLE_NAME_MISSING);
+		});
+
+		test.serial(`${currentTest} should throw an exception when tableName is incorrect`, async (t) => {
+			const connectionToTestDB = engine.connection(getTestData(mockFactory));
+			const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+			const { testTableName } = await engine.createTestTable(connectionToTestDB);
+
+			testTables.push(testTableName);
+
+			const createConnectionResponse = await request(app.getHttpServer())
+				.post('/connection')
+				.send(connectionToTestDB)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			const createConnectionRO = JSON.parse(createConnectionResponse.text);
+			t.is(createConnectionResponse.status, 201);
+			const tableName = faker.lorem.words(1);
+			const getTableStructure = await request(app.getHttpServer())
+				.get(`/table/structure/no-cache/${createConnectionRO.id}?tableName=${tableName}`)
+				.set('Cookie', firstUserToken)
+				.set('Content-Type', 'application/json')
+				.set('Accept', 'application/json');
+			t.is(getTableStructure.status, 400);
+			const { message } = JSON.parse(getTableStructure.text);
+			t.is(message, Messages.TABLE_NOT_FOUND);
+		});
+	}
 
 	currentTest = 'POST /table/row/:slug';
 

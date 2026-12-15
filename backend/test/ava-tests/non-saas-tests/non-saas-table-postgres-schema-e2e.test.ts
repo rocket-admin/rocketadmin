@@ -8,5 +8,7 @@ defineTableE2eTests({
 	createTestTable: (connectionParams) => createTestPostgresTableWithSchema(connectionParams),
 	primaryKeyDataType: 'integer',
 	searchedDescription: '5',
+	rowsOnFirstPageOfSearchWithRange: 1,
+	hasNoCacheStructureTests: true,
 	hasInAndBetweenFilterTests: false,
 });

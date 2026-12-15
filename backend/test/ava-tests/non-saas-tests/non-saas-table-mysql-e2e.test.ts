@@ -7,5 +7,7 @@ defineTableE2eTests({
 	createTestTable: (connectionParams) => createTestTable(connectionParams),
 	primaryKeyDataType: 'int',
 	searchedDescription: '25',
+	rowsOnFirstPageOfSearchWithRange: 1,
+	hasNoCacheStructureTests: true,
 	hasInAndBetweenFilterTests: true,
 });
