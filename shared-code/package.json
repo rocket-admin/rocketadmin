@@ -6,10 +6,12 @@
 	"dependencies": {
 		"@aws-sdk/client-dynamodb": "^3.1189.0",
 		"@aws-sdk/lib-dynamodb": "^3.1189.0",
+		"@aws-sdk/util-dynamodb": "^3.996.10",
 		"@clickhouse/client": "^1.26.0",
 		"@elastic/elasticsearch": "8.19.2",
 		"@types/multer": "^2.3.0",
 		"axios": "^1.22.0",
+		"bson": "^7.3.4",
 		"cassandra-driver": "^4.10.0",
 		"csv": "^6.6.4",
 		"get-port": "^7.2.0",

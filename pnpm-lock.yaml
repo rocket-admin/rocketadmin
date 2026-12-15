@@ -354,6 +354,9 @@ importers:
       inquirer:
         specifier: ^15.0.0
         version: 15.0.0(@types/node@24.19.5)
+      lru-cache:
+        specifier: ^11.6.0
+        version: 11.6.0
       ora:
         specifier: ^10.0.0
         version: 10.0.0
@@ -397,6 +400,9 @@ importers:
       '@aws-sdk/lib-dynamodb':
         specifier: ^3.1189.0
         version: 3.1189.0(@aws-sdk/client-dynamodb@3.1189.0)
+      '@aws-sdk/util-dynamodb':
+        specifier: ^3.996.10
+        version: 3.996.10(@aws-sdk/client-dynamodb@3.1189.0)
       '@clickhouse/client':
         specifier: ^1.26.0
         version: 1.26.0
@@ -409,6 +415,9 @@ importers:
       axios:
         specifier: ^1.22.0
         version: 1.22.0
+      bson:
+        specifier: ^7.3.4
+        version: 7.3.4
       cassandra-driver:
         specifier: ^4.10.0
         version: 4.10.0
