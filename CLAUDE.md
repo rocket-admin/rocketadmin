@@ -22,8 +22,8 @@ pnpm start:dev          # Start dev server with hot reload
 pnpm build              # Build for production
 pnpm lint               # ESLint with auto-fix
 pnpm test               # Run non-saas AVA tests (serial)
-pnpm test-all           # Run all AVA tests (5min timeout, serial)
-pnpm test-saas          # Run SaaS-specific tests
+pnpm test-all           # Run all AVA tests apart from saas-tests (5min timeout, serial)
+pnpm test-saas          # Run the saas-tests (ava.saas.config.mjs). They need the saas stack.
 ```
 
 ### Frontend
