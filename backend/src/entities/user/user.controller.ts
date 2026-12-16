@@ -205,7 +205,7 @@ export class UserController {
 			);
 		}
 		clearSessionCookies(response, request.hostname);
-		// Revoke every token the browser sent, not only the one the middleware selected (plan 84).
+		// Revoke every token the browser sent, not only the one the middleware selected (plan 84b).
 		let revoked = true;
 		for (const token of tokens) {
 			revoked = (await this.logOutUseCase.execute(token, InTransactionEnum.ON)) && revoked;

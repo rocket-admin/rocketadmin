@@ -13,7 +13,7 @@ import {
 } from '../../../src/entities/user/utils/get-cookie-domain-options.js';
 import { clearSessionCookies } from '../../../src/entities/user/utils/session-cookies.js';
 
-// Plan 84: one session cookie identity per browser, and a logout that removes every copy.
+// Plan 84b: one session cookie identity per browser, and a logout that removes every copy.
 
 function fakeJwt(payload: Record<string, unknown>): string {
 	const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');

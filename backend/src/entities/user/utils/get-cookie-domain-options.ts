@@ -34,7 +34,7 @@ export function matchCookieDomain(
  *
  * The saas keeps an identical copy of this rule. Both services set the same cookie on the same
  * hosts, so they must agree. Otherwise a browser on `rocket.sitenova.com` holds two cookies with
- * the same name and a logout clears only one of them (plan 84).
+ * the same name and a logout clears only one of them (plan 84b).
  */
 export function getCookieDomainOptions(
 	requestHostname: string,

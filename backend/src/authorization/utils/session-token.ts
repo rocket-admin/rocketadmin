@@ -9,7 +9,7 @@ interface RequestWithCookies {
  * Every value of one cookie name, in the order the browser sent them.
  *
  * Express `cookie-parser` keeps only the first value of a duplicated name. A browser can hold a
- * host-only copy and a domain copy of the session cookie (plan 84), so the middlewares read the
+ * host-only copy and a domain copy of the session cookie (plan 84b), so the middlewares read the
  * raw header here.
  */
 export function extractSessionTokens(
@@ -56,7 +56,7 @@ export function readIssuedAt(token: string): number | null {
 }
 
 /**
- * The token to authenticate when the browser sent more than one session cookie (plan 84).
+ * The token to authenticate when the browser sent more than one session cookie (plan 84b).
  *
  * The newest `iat` wins: the latest login states the user's intent. A tie keeps the browser
  * order. A token without a readable `iat` ranks last.
