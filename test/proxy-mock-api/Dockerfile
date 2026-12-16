@@ -1,4 +1,4 @@
-FROM node:24.22.1-alpine
+FROM node:24.24.0-alpine
 
 WORKDIR /app
 COPY server.js .

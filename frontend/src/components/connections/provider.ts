@@ -22,14 +22,7 @@ export const DEFAULT_PORTS: Record<DBtype, string> = {
 };
 
 export type DbProvider =
-	| 'amazon'
-	| 'amazonDynamoDB'
-	| 'azure'
-	| 'google'
-	| 'mongoatlas'
-	| 'digitalocean'
-	| 'scylladbcloud'
-	| 'supabase';
+	'amazon' | 'amazonDynamoDB' | 'azure' | 'google' | 'mongoatlas' | 'digitalocean' | 'scylladbcloud' | 'supabase';
 
 export const PROVIDER_NAMES: Record<DbProvider, string> = {
 	amazon: 'Amazon Web Services',

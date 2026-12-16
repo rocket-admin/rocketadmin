@@ -6,7 +6,7 @@ import { logger } from '../utils/logger.js';
 
 export async function executeCommand(c: Context): Promise<Response> {
 	const connectionToken = c.get('connectionToken');
-	const body = await c.req.json();
+	const body = await c.req.json<Record<string, unknown>>();
 	const resId = nanoid();
 
 	body.resId = resId;
