@@ -1,8 +1,8 @@
 FROM node:24.24.0-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y netcat-openbsd make gcc g++ python3 libxml2
-RUN npm install -g pnpm@10.33.0
-COPY package.json ./pnpm-lock.yaml ./pnpm-workspace.yaml ./.npmrc /app/
+RUN npm install -g pnpm@11.29.1
+COPY package.json ./pnpm-lock.yaml ./pnpm-workspace.yaml /app/
 COPY ./rocketadmin-agent/package.json /app/rocketadmin-agent/
 COPY shared-code/package.json /app/shared-code/
 RUN pnpm install --frozen-lockfile

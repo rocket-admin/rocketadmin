@@ -2,7 +2,7 @@ FROM node:24.24.0-alpine AS builder
 
 WORKDIR /app
 
-RUN npm install -g pnpm@10.33.0
+RUN npm install -g pnpm@11.29.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
@@ -19,7 +19,7 @@ WORKDIR /app
 RUN addgroup -g 1001 -S nodejs && \
   adduser -S nodejs -u 1001
 
-RUN npm install -g pnpm@10.33.0
+RUN npm install -g pnpm@11.29.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --prod --frozen-lockfile
