@@ -89,7 +89,7 @@ describe('auth store', () => {
 		expect(push).toHaveBeenCalledWith('/login');
 	});
 
-	it('clears the local session when the logout request fails (plan 84)', async () => {
+	it('clears the local session when the logout request fails (plan 84b)', async () => {
 		post.mockRejectedValueOnce(new Error('offline'));
 		localStorage.setItem(TOKEN_EXPIRATION_KEY, inAnHour());
 		const auth = useAuthStore();

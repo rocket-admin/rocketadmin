@@ -6,7 +6,7 @@ import { matchCookieDomain, parseCookieDomains } from './get-cookie-domain-optio
 const EXPIRED = new Date(0);
 
 /**
- * Clear the session cookie pair in every scope the platform can have used (plan 84).
+ * Clear the session cookie pair in every scope the platform can have used (plan 84b).
  *
  * A cookie identity is the name, the domain, the path and the host-only flag. The core and the
  * saas set the pair on the same hosts, so a browser can hold a host-only copy and a domain copy.

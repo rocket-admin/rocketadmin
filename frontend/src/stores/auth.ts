@@ -197,7 +197,7 @@ export const useAuthStore = defineStore('auth', () => {
 	/**
 	 * Port of AppComponent.logOut. An expired session in SaaS stays on the page (the caller goes to
 	 * /login). A deliberate SaaS logout leaves for the address from `postLogoutUrl`.
-	 * The local cleanup runs also when the logout request fails (plan 84). The error then goes to the caller.
+	 * The local cleanup runs also when the logout request fails (plan 84b). The error then goes to the caller.
 	 */
 	async function logOut(isTokenExpired = false, email?: string): Promise<void> {
 		revokeGoogleConsent(email);

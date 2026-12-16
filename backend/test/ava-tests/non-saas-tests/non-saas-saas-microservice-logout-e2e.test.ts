@@ -166,7 +166,7 @@ test.serial(`${currentTest} rejects unauthenticated calls (401)`, async (t) => {
 	t.is(response.status, 401);
 });
 
-currentTest = 'POST /user/logout/ (browser session cookies, plan 84)';
+currentTest = 'POST /user/logout/ (browser session cookies, plan 84b)';
 
 // Two distinct logins at least one second apart, so the two tokens carry different `iat` claims.
 async function loginTwiceAndReturnTokens(): Promise<{ older: string; newer: string }> {
