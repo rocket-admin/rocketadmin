@@ -9,7 +9,7 @@ import { Test } from '@nestjs/testing';
 import test from 'ava';
 import { ValidationError } from 'class-validator';
 import cookieParser from 'cookie-parser';
-import request from 'supertest';
+import supertest from 'supertest';
 import { ApplicationModule } from '../../src/app.module.js';
 import { WinstonLogger } from '../../src/entities/logging/winston-logger.js';
 import { LogOperationTypeEnum } from '../../src/enums/log-operation-type.enum.js';
@@ -71,11 +71,20 @@ export interface TableEngineProfile {
 	// True when the engine has the four tests of the IN and BETWEEN filters. Only the MySQL copy
 	// had them when the copies became one suite.
 	hasInAndBetweenFilterTests: boolean;
+	// True when the connection has master encryption. Each request then has the `masterpwd`
+	// header, and the file has one more test, for an incorrect master password.
+	hasMasterPassword: boolean;
 }
 
 export function defineTableE2eTests(engine: TableEngineProfile): void {
 	// The MSSQL copy with a schema had `test.skip` on two tests of `GET /table/row/:slug`.
 	const primaryKeyErrorTest = engine.skipsPrimaryKeyErrorTestsOfGetRow ? test.skip : test.serial;
+
+	// The master password of a connection with master encryption. Each request of the suite sends
+	// it as a default header. A test sends a different value when it sets the header itself.
+	const masterPwd = engine.hasMasterPassword ? faker.internet.password() : null;
+	const request = (server: Parameters<typeof supertest>[0]) =>
+		masterPwd === null ? supertest(server) : supertest.agent(server).set('masterpwd', masterPwd);
 
 	const mockFactory = new MockFactory();
 	let app: INestApplication;
@@ -169,6 +178,42 @@ export function defineTableE2eTests(engine: TableEngineProfile): void {
 			throw e;
 		}
 	});
+
+	if (engine.hasMasterPassword) {
+		test.serial(`${currentTest} should throw an exception when master password is incorrect`, async (t) => {
+			try {
+				const connectionToTestDB = engine.connection(getTestData(mockFactory));
+				const firstUserToken = (await registerUserAndReturnUserInfo(app)).token;
+				const { testTableName } = await engine.createTestTable(connectionToTestDB);
+
+				testTables.push(testTableName);
+
+				const incorrectMasterPwd = faker.internet.password();
+				const createConnectionResponse = await request(app.getHttpServer())
+					.post('/connection')
+					.send(connectionToTestDB)
+					.set('Cookie', firstUserToken)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+				const createConnectionRO = JSON.parse(createConnectionResponse.text);
+				t.is(createConnectionResponse.status, 201);
+
+				const getTablesResponse = await request(app.getHttpServer())
+					.get(`/connection/tables/${createConnectionRO.id}`)
+					.set('Cookie', firstUserToken)
+					.set('masterpwd', incorrectMasterPwd)
+					.set('Content-Type', 'application/json')
+					.set('Accept', 'application/json');
+				t.is(getTablesResponse.status, 400);
+				const getTablesRO = JSON.parse(getTablesResponse.text);
+				t.is(typeof getTablesRO, 'object');
+				t.is(getTablesRO.message, Messages.MASTER_PASSWORD_INCORRECT);
+			} catch (e) {
+				console.error(e);
+				throw e;
+			}
+		});
+	}
 
 	test.serial(`${currentTest} should throw an error when connectionId not passed in request`, async (t) => {
 		try {

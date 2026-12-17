@@ -14,4 +14,5 @@ defineTableE2eTests({
 	hasBulkUpdateTest: false,
 	csvTests: 'none',
 	hasInAndBetweenFilterTests: true,
+	hasMasterPassword: false,
 });

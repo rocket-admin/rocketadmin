@@ -15,4 +15,5 @@ defineTableE2eTests({
 	hasBulkUpdateTest: true,
 	csvTests: 'idColumnDropped',
 	hasInAndBetweenFilterTests: false,
+	hasMasterPassword: false,
 });
