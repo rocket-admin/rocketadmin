@@ -58,7 +58,7 @@ export class SitenovaConnectionForSiteRuntimeRO {
 	@ApiProperty({
 		description:
 			'Per-connection HS256 key for generated-site end-user JWTs (created on first request). ' +
-			'Lets the caller sign/verify the same tokens SitenovaEndUserAuthService does.',
+			'universal-backend signs and verifies the visitor tokens with it.',
 	})
 	endUserJwtKey: string;
 

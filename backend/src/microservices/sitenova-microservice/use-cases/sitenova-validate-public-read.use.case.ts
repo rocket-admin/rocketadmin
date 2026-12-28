@@ -8,9 +8,9 @@ import { SitenovaValidatePublicReadDs } from '../data-structures/sitenova.ds.js'
 import { SitenovaPublicReadValidationRO } from '../data-structures/sitenova-internal-responses.ds.js';
 import { ISitenovaValidatePublicRead } from './sitenova-use-cases.interface.js';
 
-// Bridges SitenovaPublicReadGuard's Cedar evaluation (allowed?) and the public readable-columns
-// projection to the universal-backend service. That service runs the actual query itself. But it must
-// apply the exact same public-read policy that the core applies on its own /sitenova data routes.
+// Gives the universal-backend service the Cedar public-read decision and the public readable columns.
+// That service runs the query itself. But it must apply the same public-read policy that the core
+// applies to an anonymous request on its /table/crud routes.
 @Injectable()
 export class SitenovaValidatePublicReadUseCase
 	extends AbstractUseCase<SitenovaValidatePublicReadDs, SitenovaPublicReadValidationRO>
