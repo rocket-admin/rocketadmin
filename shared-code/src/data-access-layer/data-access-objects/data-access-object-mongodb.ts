@@ -490,9 +490,9 @@ export class DataAccessObjectMongo extends BasicDataAccessObject implements IDat
 		let mongoConnectionString = '';
 		if (this.connection.host.includes('mongodb+srv')) {
 			const hostNameParts = this.connection.host.split('//');
-			mongoConnectionString = `${hostNameParts[0]}//${encodeURIComponent(this.connection.username)}:${encodeURIComponent(this.connection.password)}@${hostNameParts[1]}/${this.connection.database}`;
+			mongoConnectionString = `${hostNameParts[0]}//${encodeURIComponent(this.connection.username)}:${encodeURIComponent(this.connection.password)}@${hostNameParts[1]}/${encodeURIComponent(this.connection.database ?? '')}`;
 		} else {
-			mongoConnectionString = `mongodb://${encodeURIComponent(this.connection.username)}:${encodeURIComponent(this.connection.password)}@${this.connection.host}:${this.connection.port}/${this.connection.database || ''}`;
+			mongoConnectionString = `mongodb://${encodeURIComponent(this.connection.username)}:${encodeURIComponent(this.connection.password)}@${this.connection.host}:${this.connection.port}/${encodeURIComponent(this.connection.database || '')}`;
 		}
 
 		let options: MongoClientOptions = {};
@@ -505,7 +505,7 @@ export class DataAccessObjectMongo extends BasicDataAccessObject implements IDat
 
 		if (this.connection.authSource) {
 			mongoConnectionString += mongoConnectionString.includes('?') ? '&' : '?';
-			mongoConnectionString += `authSource=${this.connection.authSource}`;
+			mongoConnectionString += `authSource=${encodeURIComponent(this.connection.authSource)}`;
 		}
 
 		const client = new MongoClient(mongoConnectionString, options);

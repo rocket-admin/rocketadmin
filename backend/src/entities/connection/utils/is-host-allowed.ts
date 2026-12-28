@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { HttpException } from '@nestjs/common/exceptions/http.exception.js';
+import { isRedisConnectionUrl } from '@rocketadmin/shared-code/dist/src/data-access-layer/shared/create-data-access-object.js';
 import dns from 'dns';
 import { Messages } from '../../../exceptions/text/messages.js';
 import { isSaaS } from '../../../helpers/app/is-saas.js';
@@ -25,9 +26,17 @@ export async function isHostAllowed(connectionData: HostCheckData): Promise<bool
 		return true;
 	}
 
-	const hostnameToCheck = connectionData.ssh ? connectionData.sshHost : connectionData.host;
+	let hostnameToCheck = connectionData.ssh ? connectionData.sshHost : connectionData.host;
 	if (!hostnameToCheck) {
 		return true;
+	}
+	if (!connectionData.ssh && isRedisConnectionUrl(hostnameToCheck)) {
+		// The check needs the host name that is in the URL. The check refuses a URL that does not parse.
+		const urlHostname = getUrlHostname(hostnameToCheck);
+		if (!urlHostname) {
+			return false;
+		}
+		hostnameToCheck = urlHostname;
 	}
 
 	const testHosts = Constants.getTestConnectionsHostNamesArr();
@@ -46,4 +55,14 @@ export async function isHostAllowed(connectionData: HostCheckData): Promise<bool
 	}).catch((_e) => {
 		throw new HttpException({ message: Messages.CANNOT_CREATE_CONNECTION_TO_THIS_HOST }, HttpStatus.FORBIDDEN);
 	});
+}
+
+function getUrlHostname(url: string): string | null {
+	try {
+		// The URL class keeps the brackets of an IPv6 address. The DNS lookup needs the address without them.
+		const hostname = new URL(url).hostname.replace(/^\[|\]$/g, '');
+		return hostname || null;
+	} catch {
+		return null;
+	}
 }

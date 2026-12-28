@@ -1,4 +1,4 @@
-import { BadRequestException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpStatus, Inject, Injectable, Scope } from '@nestjs/common';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
@@ -24,7 +24,13 @@ export class ValidateConnectionMasterPasswordUseCase
 	protected async implementation(
 		validateConnectionMasterPasswordData: ValidateConnectionMasterPasswordDs,
 	): Promise<ValidationResultRo> {
-		const { connectionId, masterPassword } = validateConnectionMasterPasswordData;
+		const { connectionId, masterPassword, userId } = validateConnectionMasterPasswordData;
+		// Only a member of a group of the connection can check a master password.
+		// An unknown id gets the same answer, so the route does not show which ids exist.
+		const isMember = await this._dbContext.connectionRepository.isUserFromConnection(userId, connectionId);
+		if (!isMember) {
+			throw new ForbiddenException(Messages.DONT_HAVE_PERMISSIONS);
+		}
 		const connection: ConnectionEntity | null = await this._dbContext.connectionRepository.findOne({
 			where: { id: connectionId },
 		});

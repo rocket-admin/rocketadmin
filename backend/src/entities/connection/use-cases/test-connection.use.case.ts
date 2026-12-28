@@ -1,8 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
-import {
-	getDataAccessObject,
-	isRedisConnectionUrl,
-} from '@rocketadmin/shared-code/dist/src/data-access-layer/shared/create-data-access-object.js';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { getDataAccessObject } from '@rocketadmin/shared-code/dist/src/data-access-layer/shared/create-data-access-object.js';
 import { ConnectionTypesEnum } from '@rocketadmin/shared-code/dist/src/shared/enums/connection-types-enum.js';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
@@ -12,12 +9,15 @@ import { processExceptionMessage } from '../../../exceptions/utils/process-excep
 import { Encryptor } from '../../../helpers/encryption/encryptor.js';
 import { isConnectionTypeAgent } from '../../../helpers/is-connection-entity-agent.js';
 import { slackPostMessage } from '../../../helpers/slack/slack-post-message.js';
+import { CedarPermissionsService } from '../../cedar-authorization/cedar-permissions.service.js';
 import { CreateConnectionDs } from '../application/data-structures/create-connection.ds.js';
 import { TestConnectionResultDs } from '../application/data-structures/test-connection-result.ds.js';
 import { UpdateConnectionDs } from '../application/data-structures/update-connection.ds.js';
 import { decryptConnectionCredentialsAsync } from '../utils/decrypt-connection-credentials-async.js';
 import { isHostAllowed } from '../utils/is-host-allowed.js';
+import { isTestConnectionUtil } from '../utils/is-test-connection-util.js';
 import { processAWSConnection } from '../utils/process-aws-connection.util.js';
+import { decideStoredSecretsUse, isPasswordOptional } from '../utils/stored-secrets-target.util.js';
 import { ITestConnection } from './use-cases.interfaces.js';
 
 @Injectable()
@@ -28,6 +28,7 @@ export class TestConnectionUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
+		private readonly cedarPermissions: CedarPermissionsService,
 	) {
 		super();
 	}
@@ -48,6 +49,12 @@ export class TestConnectionUseCase
 		} = inputData;
 
 		if (connectionId) {
+			// The stored secrets are in use from this point. Only a user who can edit the connection can test it.
+			// An unknown id gets the same answer, so the route does not show which ids exist.
+			const canEdit = await this.cedarPermissions.checkUserConnectionEdit(inputData.update_info.authorId, connectionId);
+			if (!canEdit) {
+				throw new ForbiddenException(Messages.DONT_HAVE_PERMISSIONS);
+			}
 			try {
 				let toUpdate = await this._dbContext.connectionRepository.findOne({ where: { id: connectionId } });
 				if (!toUpdate) {
@@ -98,16 +105,28 @@ export class TestConnectionUseCase
 					toUpdate = Encryptor.decryptConnectionCredentials(toUpdate, masterPwd);
 				}
 
-				if (
-					!connectionData.password &&
-					(connectionData.host !== toUpdate.host || connectionData.port !== toUpdate.port) &&
-					!isConnectionTypeAgent(connectionData.type) &&
-					!isRedisConnectionUrl(connectionData.host ?? '')
-				) {
+				if (isTestConnectionUtil(toUpdate)) {
+					// A demo connection holds secrets of the platform. The request cannot change its parameters.
+					return await this.testConnection(
+						getDataAccessObject(toUpdate),
+						toUpdate as unknown as UpdateConnectionDs['connection_parameters'],
+						inputData.update_info.authorId,
+						toUpdate.type as ConnectionTypesEnum,
+					);
+				}
+
+				const secretsDecision = decideStoredSecretsUse(connectionData, toUpdate);
+				if (secretsDecision.error) {
 					return {
 						result: false,
-						message: Messages.PASSWORD_MISSING,
+						message: secretsDecision.error,
 					};
+				}
+				if (!secretsDecision.keepStoredPassword) {
+					toUpdate.password = null;
+				}
+				if (!secretsDecision.keepStoredSshKey) {
+					toUpdate.privateSSHKey = null;
 				}
 
 				const updated = Object.assign(toUpdate, connectionData);
@@ -132,11 +151,7 @@ export class TestConnectionUseCase
 				};
 			}
 		} else {
-			if (
-				!connectionData.password &&
-				!isConnectionTypeAgent(connectionData.type) &&
-				!isRedisConnectionUrl(connectionData.host ?? '')
-			) {
+			if (!connectionData.password && !isPasswordOptional(connectionData.type, connectionData.host)) {
 				return {
 					result: false,
 					message: Messages.PASSWORD_MISSING,

@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/complexity/noStaticOnlyClass: <explanation> */
+import { createHmac, randomBytes } from 'node:crypto';
 import { Client } from 'cassandra-driver';
 import { Knex } from 'knex';
 import { LRUCache } from 'lru-cache';
@@ -21,6 +22,8 @@ const tableForeignKeysCache = new LRUCache(CACHING_CONSTANTS.DEFAULT_TABLE_STRUC
 const tablePrimaryKeysCache = new LRUCache(CACHING_CONSTANTS.DEFAULT_TABLE_STRUCTURE_ELEMENTS_CACHE_OPTIONS);
 const redisClientCache = new LRUCache(CACHING_CONSTANTS.DEFAULT_REDIS_CLIENT_CACHE_OPTIONS);
 const schemaHashCache = new LRUCache<string, string>(CACHING_CONSTANTS.DEFAULT_SCHEMA_HASH_CACHE_OPTIONS);
+const secretsDigestKey = randomBytes(32);
+
 export class LRUStorage {
 	public static getRedisClientCache(connection: ConnectionParams): any | null {
 		const cachedClient = redisClientCache.get(LRUStorage.getConnectionIdentifier(connection));
@@ -179,6 +182,7 @@ export class LRUStorage {
 		if (connectionParams.isTestConnection) {
 			return connectionParams.host;
 		}
+		const secrets = LRUStorage.getSecretsDigest(connectionParams);
 		if (connectionParams.ssh) {
 			const cacheObj = {
 				id: connectionParams.id,
@@ -186,6 +190,10 @@ export class LRUStorage {
 				type: connectionParams.type,
 				username: connectionParams.username,
 				database: connectionParams.database,
+				sshHost: connectionParams.sshHost ?? null,
+				sshPort: connectionParams.sshPort ?? null,
+				sshUsername: connectionParams.sshUsername ?? null,
+				secrets,
 			};
 			return JSON.stringify(cacheObj);
 		}
@@ -201,6 +209,8 @@ export class LRUStorage {
 			authSource: connectionParams.authSource ? connectionParams.authSource : null,
 			sid: connectionParams.sid ? connectionParams.sid : null,
 			dataCenter: connectionParams.dataCenter ? connectionParams.dataCenter : null,
+			ssl: Boolean(connectionParams.ssl),
+			secrets,
 		};
 		return JSON.stringify(cacheObj);
 	}
@@ -259,5 +269,14 @@ export class LRUStorage {
 				tablePrimaryKeysCache.delete(key);
 			}
 		}
+	}
+
+	private static getSecretsDigest(connectionParams: ConnectionParams): string {
+		const secrets = JSON.stringify([
+			connectionParams.password ?? null,
+			connectionParams.privateSSHKey ?? null,
+			connectionParams.cert ?? null,
+		]);
+		return createHmac('sha256', secretsDigestKey).update(secrets).digest('hex');
 	}
 }

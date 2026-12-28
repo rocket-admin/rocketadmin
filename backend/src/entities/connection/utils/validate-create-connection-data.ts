@@ -1,6 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
 import { HttpException } from '@nestjs/common/exceptions/http.exception.js';
-import { isRedisConnectionUrl } from '@rocketadmin/shared-code/dist/src/data-access-layer/shared/create-data-access-object.js';
 import {
 	ConnectionTypesEnum,
 	ConnectionTypeTestEnum,
@@ -26,13 +25,6 @@ export async function validateCreateConnectionData(
 	if (!isConnectionTypeAgent(type)) {
 		if (!host) {
 			errors.push(Messages.HOST_MISSING);
-		}
-
-		if (host && isRedisConnectionUrl(host)) {
-			if (errors.length > 0) {
-				throw new HttpException({ message: toPrettyErrorsMsg(errors) }, HttpStatus.BAD_REQUEST);
-			}
-			return true;
 		}
 
 		if (!username && type !== ConnectionTypesEnum.redis) errors.push(Messages.USERNAME_MISSING);
