@@ -43,6 +43,36 @@ test('target: a new SSH host or a new SSH port is a change', (t) => {
 	t.true(isConnectionTargetChanged({ ...STORED_SSH, sshPort: 2222 }, STORED_SSH));
 });
 
+test('target: a new type is a change, but `mysql` and `mysql2` are the same type', (t) => {
+	const stored = { ...STORED_DIRECT, type: 'postgres' };
+	t.false(isConnectionTargetChanged({ ...stored }, stored));
+	t.true(isConnectionTargetChanged({ ...stored, type: 'mongodb' }, stored));
+	t.true(isConnectionTargetChanged({ ...stored, type: 'redis' }, stored));
+	t.false(isConnectionTargetChanged({ ...STORED_DIRECT, type: 'mysql2' }, { ...STORED_DIRECT, type: 'mysql' }));
+});
+
+test('target: a new `authSource` or a new `sid` is a change', (t) => {
+	const stored = { ...STORED_DIRECT, type: 'mongodb', authSource: 'admin', sid: null };
+	t.false(isConnectionTargetChanged({ ...stored, sid: '' }, stored));
+	t.true(
+		isConnectionTargetChanged(
+			{ ...stored, authSource: '$external&authMechanism=PLAIN&proxyHost=attacker.example&proxyPort=1080' },
+			stored,
+		),
+	);
+	t.true(isConnectionTargetChanged({ ...stored, sid: 'other' }, stored));
+});
+
+test('decision: a new type on the stored host without a password is refused', (t) => {
+	const stored = { ...STORED_DIRECT, type: 'postgres' };
+	const decision = decideStoredSecretsUse(
+		{ ...STORED_DIRECT, type: 'mongodb', authSource: '$external&authMechanism=PLAIN&proxyHost=attacker.example' },
+		stored,
+	);
+	t.is(decision.error, Messages.PASSWORD_MISSING);
+	t.false(decision.keepStoredPassword);
+});
+
 test('password is optional only for agent types and for a Redis connection with a Redis URL', (t) => {
 	t.true(isPasswordOptional('agent_postgres', undefined));
 	t.true(isPasswordOptional('redis', 'redis://cache.example.com:6379'));
@@ -54,7 +84,7 @@ test('password is optional only for agent types and for a Redis connection with 
 });
 
 test('decision: the same target keeps the stored secrets', (t) => {
-	t.deepEqual(decideStoredSecretsUse({ ...STORED_SSH, type: 'postgres' }, STORED_SSH), {
+	t.deepEqual(decideStoredSecretsUse({ ...STORED_SSH, type: 'postgres' }, { ...STORED_SSH, type: 'postgres' }), {
 		error: null,
 		keepStoredPassword: true,
 		keepStoredSshKey: true,

@@ -207,9 +207,9 @@ async function openMongoConnection(connection: MongoExecutionConnection): Promis
 	let mongoConnectionString = '';
 	if (host.includes('mongodb+srv')) {
 		const hostNameParts = host.split('//');
-		mongoConnectionString = `${hostNameParts[0]}//${encodeURIComponent(username)}:${encodeURIComponent(password)}@${hostNameParts[1]}/${database}`;
+		mongoConnectionString = `${hostNameParts[0]}//${encodeURIComponent(username)}:${encodeURIComponent(password)}@${hostNameParts[1]}/${encodeURIComponent(database)}`;
 	} else {
-		mongoConnectionString = `mongodb://${encodeURIComponent(username)}:${encodeURIComponent(password)}@${host}:${port}/${database}`;
+		mongoConnectionString = `mongodb://${encodeURIComponent(username)}:${encodeURIComponent(password)}@${host}:${port}/${encodeURIComponent(database)}`;
 	}
 
 	let options: MongoClientOptions = {};
@@ -222,7 +222,7 @@ async function openMongoConnection(connection: MongoExecutionConnection): Promis
 
 	if (connection.authSource) {
 		mongoConnectionString += mongoConnectionString.includes('?') ? '&' : '?';
-		mongoConnectionString += `authSource=${connection.authSource}`;
+		mongoConnectionString += `authSource=${encodeURIComponent(connection.authSource)}`;
 	}
 
 	const client = new MongoClient(mongoConnectionString, options);

@@ -4,15 +4,17 @@ import { Messages } from '../../../exceptions/text/messages.js';
 import { isConnectionTypeAgent } from '../../../helpers/is-connection-entity-agent.js';
 
 export interface ConnectionTarget {
+	type?: string | null;
 	host?: string | null;
 	port?: number | null;
 	ssh?: boolean | null;
 	sshHost?: string | null;
 	sshPort?: number | null;
+	authSource?: string | null;
+	sid?: string | null;
 }
 
 export interface RequestedConnectionParameters extends ConnectionTarget {
-	type?: string | null;
 	password?: string | null;
 	privateSSHKey?: string | null;
 }
@@ -25,6 +27,15 @@ export interface StoredSecretsDecision {
 
 export function isConnectionTargetChanged(next: ConnectionTarget, stored: ConnectionTarget): boolean {
 	if (!isSameValue(next.host, stored.host) || !isSameValue(next.port, stored.port)) {
+		return true;
+	}
+	// The type selects the driver, and the driver decides how the password goes out. `authSource` and `sid`
+	// become part of the address that the driver gets. A change of one of them is a change of the target.
+	if (
+		normalizeType(next.type) !== normalizeType(stored.type) ||
+		!isSameValue(next.authSource, stored.authSource) ||
+		!isSameValue(next.sid, stored.sid)
+	) {
 		return true;
 	}
 	if (Boolean(next.ssh) !== Boolean(stored.ssh)) {
@@ -59,6 +70,15 @@ export function decideStoredSecretsUse(
 	return { error: null, keepStoredPassword: false, keepStoredSshKey: false };
 }
 
+// No value has three forms in a request: `undefined`, `null` and the empty string.
 function isSameValue(a: unknown, b: unknown): boolean {
-	return (a ?? null) === (b ?? null);
+	return (a === '' ? null : (a ?? null)) === (b === '' ? null : (b ?? null));
+}
+
+// `mysql2` is the driver name of the `mysql` type. Both names mean the same connection type.
+function normalizeType(type: string | null | undefined): string | null {
+	if (!type) {
+		return null;
+	}
+	return type === 'mysql2' ? 'mysql' : type;
 }

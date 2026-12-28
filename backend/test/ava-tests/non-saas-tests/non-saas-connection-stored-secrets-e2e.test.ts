@@ -216,6 +216,36 @@ test.serial(`${currentTest} does not accept a Redis URL host for a type that is 
 	t.is(responseBody.message, Messages.PASSWORD_MISSING);
 });
 
+test.serial(`${currentTest} needs the password again for a new type or a new authSource`, async (t) => {
+	const owner = await registerUserAndReturnUserInfo(app);
+	const { id, dto } = await createPostgresConnection(owner.token);
+	const injectedAuthSource = '$external&authMechanism=PLAIN&proxyHost=attacker.example&proxyPort=1080';
+
+	const newType = await testConnection(
+		owner.token,
+		{ ...withoutPassword(dto), type: 'mongodb', authSource: injectedAuthSource },
+		`?connectionId=${id}`,
+	);
+	t.is(newType.status, 201);
+	t.is(JSON.parse(newType.text).message, Messages.PASSWORD_MISSING);
+
+	const newAuthSource = await testConnection(
+		owner.token,
+		{ ...withoutPassword(dto), authSource: injectedAuthSource },
+		`?connectionId=${id}`,
+	);
+	t.is(JSON.parse(newAuthSource.text).message, Messages.PASSWORD_MISSING);
+
+	const update = await request(app.getHttpServer())
+		.put(`/connection/${id}`)
+		.send({ ...withoutPassword(dto), type: 'mongodb', authSource: injectedAuthSource })
+		.set('Cookie', owner.token)
+		.set('Content-Type', 'application/json')
+		.set('Accept', 'application/json');
+	t.is(update.status, 400);
+	t.is(JSON.parse(update.text).message, Messages.PASSWORD_MISSING);
+});
+
 currentTest = 'POST /connection/test/';
 
 test.serial(`${currentTest} needs a password for a Redis URL host when the type is not Redis`, async (t) => {
