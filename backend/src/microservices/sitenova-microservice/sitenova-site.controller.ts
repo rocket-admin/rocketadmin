@@ -43,13 +43,14 @@ import {
 import { SitenovaCompanyNotBannedGuard } from './guards/sitenova-company-not-banned.guard.js';
 import { SitenovaEndUserAuthGuard } from './guards/sitenova-enduser-auth.guard.js';
 import { SitenovaPublicReadGuard } from './guards/sitenova-public-read.guard.js';
+import { SitenovaSiteConnectionGuard } from './guards/sitenova-site-connection.guard.js';
 import { ISitenovaLoginEndUser, ISitenovaRegisterEndUser } from './use-cases/sitenova-site-use-cases.interface.js';
 
 const DEFAULT_EMAIL_FIELD = 'email';
 const DEFAULT_PASSWORD_FIELD = 'password';
 
 @UseInterceptors(SentryInterceptor)
-@UseGuards(SitenovaCompanyNotBannedGuard)
+@UseGuards(SitenovaCompanyNotBannedGuard, SitenovaSiteConnectionGuard)
 @Timeout()
 @ApiTags('sitenova site')
 @Controller('sitenova')
