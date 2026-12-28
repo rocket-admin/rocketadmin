@@ -16,6 +16,7 @@ import { CreatedConnectionDTO } from '../application/dto/created-connection.dto.
 import { ConnectionEntity } from '../connection.entity.js';
 import { buildCreatedConnectionDs } from '../utils/build-created-connection.ds.js';
 import { isTestConnectionUtil } from '../utils/is-test-connection-util.js';
+import { isConnectionTargetChanged } from '../utils/stored-secrets-target.util.js';
 import { validateCreateConnectionData } from '../utils/validate-create-connection-data.js';
 import { IUpdateConnection } from './use-cases.interfaces.js';
 
@@ -60,6 +61,7 @@ export class UpdateConnectionUseCase
 		}
 
 		this.checkPasswordRequired(foundConnectionToUpdate, updateConnectionData.connection_parameters);
+		this.checkSshKeyRequired(foundConnectionToUpdate, updateConnectionData.connection_parameters);
 
 		const booleanKeys = Object.entries(connection_parameters)
 			.filter(([_, value]) => typeof value === 'boolean')
@@ -125,11 +127,30 @@ export class UpdateConnectionUseCase
 	): boolean {
 		const isTypeAgent = isConnectionTypeAgent(newConnectionParameters.type);
 		const isPasswordMissing = !newConnectionParameters.password;
-		const isHostOrPortChanged =
-			newConnectionParameters.host !== foundConnectionToUpdate.host ||
-			newConnectionParameters.port !== foundConnectionToUpdate.port;
+		// The stored password stays with the stored target. A new SSH server is a new target (GHSA-p6hp-q8fv-892f).
+		const isTargetChanged = isConnectionTargetChanged(newConnectionParameters, foundConnectionToUpdate);
 
-		return newConnectionParameters.type && !isTypeAgent && isPasswordMissing && isHostOrPortChanged;
+		return Boolean(newConnectionParameters.type) && !isTypeAgent && isPasswordMissing && isTargetChanged;
+	}
+
+	// The stored SSH key gives access to the hosts behind the SSH server. A new target needs the key again.
+	private checkSshKeyRequired(
+		foundConnectionToUpdate: ConnectionEntity,
+		newConnectionParameters: UpdateConnectionDs['connection_parameters'],
+	): void {
+		if (
+			newConnectionParameters.ssh &&
+			!newConnectionParameters.privateSSHKey &&
+			!isConnectionTypeAgent(newConnectionParameters.type) &&
+			isConnectionTargetChanged(newConnectionParameters, foundConnectionToUpdate)
+		) {
+			throw new HttpException(
+				{
+					message: Messages.SSH_PASSWORD_MISSING,
+				},
+				HttpStatus.BAD_REQUEST,
+			);
+		}
 	}
 
 	private async renewOrCreateConnectionToken(connectionId: string): Promise<string> {

@@ -126,3 +126,36 @@ test.serial('accepts an IP-literal hostname when not in test mode', async (t) =>
 	delete process.env.IS_SAAS;
 	t.true(await validateCreateConnectionData(makeData({ ...VALID_POSTGRES, host: '203.0.113.10' })));
 });
+
+test('accepts a redis connection with a Redis URL host and no other parameters', async (t) => {
+	t.true(
+		await validateCreateConnectionData(makeData({ type: 'redis', host: 'redis://user:pass@cache.example.com:6379' })),
+	);
+});
+
+test('a Redis URL host does not skip the validation of a type that is not Redis (GHSA-p6hp-q8fv-892f)', async (t) => {
+	const error = await t.throwsAsync(() =>
+		validateCreateConnectionData(makeData({ type: 'postgres', host: 'redis://a', port: 5432, ssh: false })),
+	);
+	const message = thrownMessage(error);
+	t.true(message.includes(Messages.USERNAME_MISSING));
+	t.true(message.includes(Messages.DATABASE_MISSING));
+});
+
+test.serial('rejects a Redis URL host as a malformed hostname for a type that is not Redis', async (t) => {
+	process.env.NODE_ENV = 'development';
+	delete process.env.IS_SAAS;
+	const error = await t.throwsAsync(() =>
+		validateCreateConnectionData(makeData({ ...VALID_POSTGRES, host: 'redis://a' })),
+	);
+	t.true(thrownMessage(error).includes(Messages.HOST_NAME_INVALID));
+});
+
+test.serial('SaaS: a Redis URL that points to an internal address does not pass the host check', async (t) => {
+	process.env.NODE_ENV = 'development';
+	process.env.IS_SAAS = '1';
+	const error = await t.throwsAsync(() =>
+		validateCreateConnectionData(makeData({ type: 'redis', host: 'redis://169.254.169.254:6379' })),
+	);
+	t.true(thrownMessage(error).includes(Messages.CANNOT_CREATE_CONNECTION_TO_THIS_HOST));
+});

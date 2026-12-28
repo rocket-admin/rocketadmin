@@ -33,6 +33,7 @@ import { ConnectionReadGuard } from '../../guards/connection-read.guard.js';
 import { isConnectionTypeAgent } from '../../helpers/is-connection-entity-agent.js';
 import { slackPostMessage } from '../../helpers/slack/slack-post-message.js';
 import { toPrettyErrorsMsg } from '../../helpers/to-pretty-errors-msg.js';
+import { ValidationHelper } from '../../helpers/validators/validation-helper.js';
 import { SentryInterceptor } from '../../interceptors/sentry.interceptor.js';
 import { SuccessResponse } from '../../microservices/saas-microservice/data-structures/common-responce.ds.js';
 import { AmplitudeService } from '../amplitude/amplitude.service.js';
@@ -199,6 +200,7 @@ export class ConnectionController {
 	async verifyConnectionMasterPwd(
 		@SlugUuid('connectionId') connectionId: string,
 		@MasterPassword() masterPwd: string,
+		@UserId() userId: string,
 	): Promise<ValidationResultRo> {
 		if (!connectionId) {
 			throw new BadRequestException(Messages.CONNECTION_ID_MISSING);
@@ -209,6 +211,7 @@ export class ConnectionController {
 		const inputData: ValidateConnectionMasterPasswordDs = {
 			connectionId: connectionId,
 			masterPassword: masterPwd,
+			userId: userId,
 		};
 		return await this.validateConnectionMasterPasswordUseCase.execute(inputData, InTransactionEnum.OFF);
 	}
@@ -528,13 +531,18 @@ export class ConnectionController {
 		status: 201,
 		type: TestConnectionResponseDTO,
 	})
+	@ApiResponse({
+		status: 403,
+		description: 'The user cannot edit the connection that `connectionId` names.',
+	})
 	@Post('/connection/test/')
 	async testConnection(
 		@Body() testConnectionData: CreateConnectionDto,
-		@Query('connectionId') connectionId: string,
+		@Query('connectionId') connectionId: unknown,
 		@MasterPassword() masterPwd: string,
 		@UserId() userId: string,
 	): Promise<TestConnectionResultDS> {
+		const storedConnectionId = this.parseOptionalConnectionId(connectionId);
 		const inputData: UpdateConnectionDs = {
 			connection_parameters: {
 				azure_encryption: testConnectionData.azure_encryption,
@@ -560,7 +568,7 @@ export class ConnectionController {
 			},
 			update_info: {
 				authorId: userId,
-				connectionId: connectionId,
+				connectionId: storedConnectionId ?? '',
 				masterPwd: masterPwd,
 			},
 		};
@@ -793,5 +801,19 @@ export class ConnectionController {
 			sqlCommands: body.sqlCommands,
 		};
 		return await this.previewConnectionDiagramUseCase.execute(inputData, InTransactionEnum.OFF);
+	}
+
+	// The query parser can give an array or an object. Only a valid id string can select a stored connection.
+	private parseOptionalConnectionId(connectionId: unknown): string | undefined {
+		if (connectionId === undefined || connectionId === '') {
+			return undefined;
+		}
+		if (
+			typeof connectionId === 'string' &&
+			(ValidationHelper.isValidUUID(connectionId) || ValidationHelper.isValidNanoId(connectionId))
+		) {
+			return connectionId;
+		}
+		throw new BadRequestException(Messages.UUID_INVALID);
 	}
 }

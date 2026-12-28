@@ -107,3 +107,16 @@ test.serial('test mode: host check is bypassed even for internal hosts', async (
 	process.env.IS_SAAS = '1';
 	t.true(await isHostAllowed({ type: 'postgres', host: '127.0.0.1' }));
 });
+
+test.serial('SaaS: a Redis URL is checked by the host name that is in the URL', async (t) => {
+	enableSaaSHostCheck();
+	t.false(await isHostAllowed({ type: 'redis', host: 'redis://127.0.0.1:6379' }));
+	t.false(await isHostAllowed({ type: 'redis', host: 'rediss://user:pass@10.0.0.5:6379/0' }));
+	t.false(await isHostAllowed({ type: 'redis', host: 'redis://[::1]:6379' }));
+	t.true(await isHostAllowed({ type: 'redis', host: 'redis://8.8.8.8:6379' }));
+});
+
+test.serial('SaaS: a Redis URL that does not parse is not allowed', async (t) => {
+	enableSaaSHostCheck();
+	t.false(await isHostAllowed({ type: 'redis', host: 'redis://[' }));
+});
