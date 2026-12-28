@@ -123,6 +123,15 @@ function grantRequest(connectionId: string, body: Record<string, unknown>, withA
 	return withAuth ? req.set('Authorization', microserviceAuthHeader()) : req;
 }
 
+// The site API serves only a connection with a site runtime policy. Without one, each anonymous read
+// is a 403, and the assertions on the public grant prove nothing.
+async function markConnectionAsSite(connectionId: string, userId: string): Promise<void> {
+	const written = await siteRuntimePolicyRequest(connectionId, { userId, policy: { version: 1, source: 'e2e-test' } });
+	if (written.status !== 201) {
+		throw new Error(`Failed to write the site runtime policy: ${written.status} ${written.text}`);
+	}
+}
+
 function anonymousRowsRequest(connectionId: string, tableName: string): request.Test {
 	return request(app.getHttpServer())
 		.post(`/sitenova/${connectionId}/data/rows`)
@@ -135,6 +144,7 @@ currentTest = 'POST /internal/agents/connection/public-permissions/:connectionId
 
 test.serial(`${currentTest} grants public read for the owner and unlocks anonymous /sitenova reads`, async (t) => {
 	const { userId, connectionId, testTableName } = await createConnectionAndTable();
+	await markConnectionAsSite(connectionId, userId);
 
 	// The exact prod symptom: anonymous reads 403 before any grant.
 	const before = await anonymousRowsRequest(connectionId, testTableName);
@@ -187,6 +197,7 @@ test.serial(`${currentTest} merges into existing public permissions (default mod
 
 test.serial(`${currentTest} mode=replace resets the public table set (empty array disables)`, async (t) => {
 	const { userId, connectionId, testTableName } = await createConnectionAndTable();
+	await markConnectionAsSite(connectionId, userId);
 
 	await grantRequest(connectionId, { userId, tables: [{ tableName: testTableName }] });
 	const disabled = await grantRequest(connectionId, { userId, tables: [], mode: 'replace' });
@@ -207,7 +218,8 @@ test.serial(`${currentTest} rejects calls without the microservice JWT (401)`, a
 });
 
 test.serial(`${currentTest} refuses a user without connection:edit (403) and grants nothing`, async (t) => {
-	const { connectionId, testTableName } = await createConnectionAndTable();
+	const { userId, connectionId, testTableName } = await createConnectionAndTable();
+	await markConnectionAsSite(connectionId, userId);
 	const foreignUserToken = (await registerUserAndReturnUserInfo(app)).token;
 	const foreignUserId = userIdFromCookieToken(foreignUserToken);
 

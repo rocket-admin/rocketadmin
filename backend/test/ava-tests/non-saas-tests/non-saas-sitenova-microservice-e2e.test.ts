@@ -19,6 +19,7 @@ import { TableActionMethodEnum } from '../../../src/enums/table-action-method-en
 import { TableActionTypeEnum } from '../../../src/enums/table-action-type.enum.js';
 import { AllExceptionsFilter } from '../../../src/exceptions/all-exceptions.filter.js';
 import { ValidationException } from '../../../src/exceptions/custom-exceptions/validation-exception.js';
+import { Messages } from '../../../src/exceptions/text/messages.js';
 import { Cacher } from '../../../src/helpers/cache/cacher.js';
 import { publicCrudCorsMiddleware } from '../../../src/middlewares/public-crud-cors.middleware.js';
 import { appConfig } from '../../../src/shared/config/app-config.js';
@@ -119,6 +120,26 @@ async function createConnectionAndTable(): Promise<{
 	};
 }
 
+// The site API serves only a connection with a site runtime policy. The core checks only that the
+// policy is present, so a marker is sufficient here.
+async function markConnectionAsSite(connectionId: string, userId: string): Promise<void> {
+	const res = await request(app.getHttpServer())
+		.post(`/internal/agents/connection/site-runtime-policy/${connectionId}`)
+		.send({ userId, policy: { version: 1, source: 'e2e-test' } })
+		.set('Authorization', microserviceAuthHeader())
+		.set('Content-Type', 'application/json')
+		.set('Accept', 'application/json');
+	if (res.status !== 201) {
+		throw new Error(`Failed to write the site runtime policy: ${res.status} ${res.text}`);
+	}
+}
+
+async function createSiteConnectionAndTable(): ReturnType<typeof createConnectionAndTable> {
+	const created = await createConnectionAndTable();
+	await markConnectionAsSite(created.connectionId, created.userId);
+	return created;
+}
+
 // Provision a users/auth table in the connected DB through the internal raw-query endpoint (this is the
 // agents-core pipeline's job at site-creation time). Returns the table name.
 async function createUsersTable(connectionId: string, userId: string): Promise<string> {
@@ -196,7 +217,7 @@ test.serial(
 currentTest = 'POST /sitenova/:connectionId/auth/register|login (public end-user auth)';
 
 test.serial(`${currentTest} registers a user, auto-logs-in, and never returns the password`, async (t) => {
-	const { connectionId, userId } = await createConnectionAndTable();
+	const { connectionId, userId } = await createSiteConnectionAndTable();
 	const usersTable = await createUsersTable(connectionId, userId);
 	const email = faker.internet.email().toLowerCase();
 
@@ -214,7 +235,7 @@ test.serial(`${currentTest} registers a user, auto-logs-in, and never returns th
 });
 
 test.serial(`${currentTest} rejects duplicate registration (409)`, async (t) => {
-	const { connectionId, userId } = await createConnectionAndTable();
+	const { connectionId, userId } = await createSiteConnectionAndTable();
 	const usersTable = await createUsersTable(connectionId, userId);
 	const email = faker.internet.email().toLowerCase();
 	const body = { tableName: usersTable, email, password: 'secret123' };
@@ -235,7 +256,7 @@ test.serial(`${currentTest} rejects duplicate registration (409)`, async (t) => 
 });
 
 test.serial(`${currentTest} login succeeds with correct creds and fails (401) otherwise`, async (t) => {
-	const { connectionId, userId } = await createConnectionAndTable();
+	const { connectionId, userId } = await createSiteConnectionAndTable();
 	const usersTable = await createUsersTable(connectionId, userId);
 	const email = faker.internet.email().toLowerCase();
 	await request(app.getHttpServer())
@@ -280,7 +301,7 @@ async function registerAndGetToken(connectionId: string, usersTable: string): Pr
 
 test.serial(`${currentTest} create/update/delete succeed with a valid token`, async (t) => {
 	const { connectionId, userId, testTableName, testTableColumnName, testTableSecondColumnName } =
-		await createConnectionAndTable();
+		await createSiteConnectionAndTable();
 	const usersTable = await createUsersTable(connectionId, userId);
 	const token = await registerAndGetToken(connectionId, usersTable);
 
@@ -318,7 +339,7 @@ test.serial(`${currentTest} create/update/delete succeed with a valid token`, as
 });
 
 test.serial(`${currentTest} create is rejected (401) without a token`, async (t) => {
-	const { connectionId, testTableName, testTableColumnName } = await createConnectionAndTable();
+	const { connectionId, testTableName, testTableColumnName } = await createSiteConnectionAndTable();
 	const res = await request(app.getHttpServer())
 		.post(`/sitenova/${connectionId}/data/create`)
 		.send({ tableName: testTableName, row: { [testTableColumnName]: faker.person.firstName() } })
@@ -328,11 +349,11 @@ test.serial(`${currentTest} create is rejected (401) without a token`, async (t)
 });
 
 test.serial(`${currentTest} a token minted for another connection is rejected (401)`, async (t) => {
-	const first = await createConnectionAndTable();
+	const first = await createSiteConnectionAndTable();
 	const usersTable = await createUsersTable(first.connectionId, first.userId);
 	const tokenForFirst = await registerAndGetToken(first.connectionId, usersTable);
 
-	const second = await createConnectionAndTable();
+	const second = await createSiteConnectionAndTable();
 
 	const res = await request(app.getHttpServer())
 		.post(`/sitenova/${second.connectionId}/data/create`)
@@ -346,7 +367,7 @@ test.serial(`${currentTest} a token minted for another connection is rejected (4
 currentTest = 'POST /sitenova/:connectionId/data/rows|read (public read policy)';
 
 test.serial(`${currentTest} reads are refused (403) until public access is enabled, then allowed`, async (t) => {
-	const { connectionId, token, testTableName, testTableColumnName } = await createConnectionAndTable();
+	const { connectionId, token, testTableName, testTableColumnName } = await createSiteConnectionAndTable();
 
 	const refused = await request(app.getHttpServer())
 		.post(`/sitenova/${connectionId}/data/rows`)
@@ -376,6 +397,74 @@ test.serial(`${currentTest} reads are refused (403) until public access is enabl
 	t.is(read.status, 200);
 	t.is(JSON.parse(read.text).row.id, 1);
 	t.is(typeof JSON.parse(read.text).row[testTableColumnName], 'string');
+});
+
+currentTest = 'POST /sitenova/:connectionId/* (connection without a site runtime policy)';
+
+const SITE_API_ROUTES = [
+	'auth/register',
+	'auth/login',
+	'data/rows',
+	'data/read',
+	'data/create',
+	'data/update',
+	'data/delete',
+];
+
+test.serial(`${currentTest} refuses every route (403), even with public read and a valid token`, async (t) => {
+	const { connectionId, userId, token, testTableName, testTableColumnName } = await createSiteConnectionAndTable();
+	const usersTable = await createUsersTable(connectionId, userId);
+	const endUserToken = await registerAndGetToken(connectionId, usersTable);
+	t.is(typeof endUserToken, 'string');
+	await enablePublicRead(connectionId, token, testTableName);
+	const readFirstRow = () =>
+		request(app.getHttpServer())
+			.post(`/sitenova/${connectionId}/data/read`)
+			.send({ tableName: testTableName, primaryKey: { id: 1 } });
+	const before = await readFirstRow();
+	t.is(before.status, 200);
+
+	// The policy is the only thing that changes. The token and the public grant stay valid.
+	await app
+		.get<DataSource>(BaseType.DATA_SOURCE)
+		.query(`UPDATE "connection" SET "site_runtime_policy" = NULL WHERE "id" = $1`, [connectionId]);
+
+	const email = faker.internet.email().toLowerCase();
+	for (const route of SITE_API_ROUTES) {
+		const isAuthRoute = route.startsWith('auth/');
+		const response = await request(app.getHttpServer())
+			.post(`/sitenova/${connectionId}/${route}`)
+			.send(
+				isAuthRoute
+					? { tableName: usersTable, email, password: 'secret123' }
+					: { tableName: testTableName, primaryKey: { id: 1 }, row: { [testTableColumnName]: 'changed' } },
+			)
+			.set('Authorization', `Bearer ${endUserToken}`)
+			.set('Content-Type', 'application/json')
+			.set('Accept', 'application/json');
+		t.is(response.status, 403, route);
+		t.is(JSON.parse(response.text).message, Messages.CONNECTION_IS_NOT_A_SITE, route);
+	}
+
+	// The refused calls changed nothing: the row is the same, and the email is still free.
+	await markConnectionAsSite(connectionId, userId);
+	const after = await readFirstRow();
+	t.deepEqual(JSON.parse(after.text).row, JSON.parse(before.text).row);
+	const register = await request(app.getHttpServer())
+		.post(`/sitenova/${connectionId}/auth/register`)
+		.send({ tableName: usersTable, email, password: 'secret123' });
+	t.is(register.status, 201);
+});
+
+test.serial(`${currentTest} refuses a plain connection and an unknown one with the same answer`, async (t) => {
+	const { connectionId, testTableName } = await createConnectionAndTable();
+	for (const id of [connectionId, faker.string.uuid()]) {
+		const response = await request(app.getHttpServer())
+			.post(`/sitenova/${id}/auth/register`)
+			.send({ tableName: testTableName, email: 'visitor@example.com', password: 'secret123' });
+		t.is(response.status, 403);
+		t.is(JSON.parse(response.text).message, Messages.CONNECTION_IS_NOT_A_SITE);
+	}
 });
 
 // --- plan 37: universal-backend → core row-event bridge -------------------------------------------
@@ -551,7 +640,7 @@ currentTest = 'GET /internal/sitenova/connection/:connectionId (internal, micros
 // a `duplicate key value violates unique constraint "IDX_f39a47aac503fe096b0c77f2b3"` 500 for
 // every loser of the race.
 test.serial(`${currentTest} concurrent first requests provision one signing key`, async (t) => {
-	const { connectionId, userId } = await createConnectionAndTable();
+	const { connectionId, userId } = await createSiteConnectionAndTable();
 
 	const responses = await Promise.all(
 		Array.from({ length: 8 }, () =>
