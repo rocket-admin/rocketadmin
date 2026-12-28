@@ -24,8 +24,8 @@ import {
 // Internal, microservice-authenticated controller (SaaSAuthMiddleware / microservice JWT), used by
 // the SiteNova agents service only. The single endpoint runs write-capable raw SQL. With it, the AI
 // agent can provision schema in the user's connected database. An example is CREATE TABLE,
-// including the users/auth table that the generated site needs. Browser-facing CRUD + auth live in
-// SitenovaSiteController.
+// including the users/auth table that the generated site needs. The browser-facing CRUD and auth API
+// of a generated site is in the universal-backend service. The core has no public site API.
 @UseInterceptors(SentryInterceptor)
 @SkipThrottle()
 @Timeout()
@@ -90,7 +90,7 @@ export class SitenovaInternalController {
 	@ApiOperation({
 		summary: 'Evaluate the connection public policy for an anonymous table read.',
 		description:
-			'Same Cedar evaluation SitenovaPublicReadGuard applies on the core /sitenova data routes, plus ' +
+			'Cedar evaluation of table:query for the anonymous public user, plus ' +
 			'the publicly readable subset of the submitted columns — for satellites running the query themselves.',
 	})
 	@ApiResponse({ status: 200, type: SitenovaPublicReadValidationRO })

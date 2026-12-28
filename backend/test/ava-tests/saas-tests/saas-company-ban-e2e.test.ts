@@ -282,20 +282,6 @@ test.serial('the site runtime refuses a connection of a banned company', async (
 		.set('Authorization', microserviceAuthHeader());
 	t.is(credentials.status, 403);
 	t.is(JSON.parse(credentials.text).message, Messages.COMPANY_BANNED);
-
-	// The public data API of the core has the same refusal, before its own guards.
-	const rows = await request(app.getHttpServer())
-		.post(`/sitenova/${connectionId}/data/rows`)
-		.set('Content-Type', 'application/json')
-		.send({ tableName: 'users' });
-	t.is(rows.status, 403);
-	t.is(JSON.parse(rows.text).message, Messages.COMPANY_BANNED);
-
-	const register = await request(app.getHttpServer())
-		.post(`/sitenova/${connectionId}/auth/register`)
-		.set('Content-Type', 'application/json')
-		.send({ tableName: 'users', email: 'visitor@example.com', password: STRONG_PASSWORD });
-	t.is(register.status, 403);
 });
 
 test.serial('a banned company gets no new member from an earlier invitation', async (t) => {

@@ -110,7 +110,6 @@ export const Messages = {
 	PUBLIC_GRANT_ON_AUTH_TABLE_NOT_ALLOWED:
 		"Public read cannot be granted on the site's visitor accounts table or its credential column",
 	SITE_RUNTIME_POLICY_INVALID: 'Site runtime policy must be a JSON object',
-	CONNECTION_IS_NOT_A_SITE: 'This connection does not back a published SiteNova site.',
 	CSV_EXPORT_FAILED: 'CSV export failed',
 	CSV_EXPORT_DISABLED: 'CSV export is disabled',
 	CSV_IMPORT_FAILED: 'CSV import failed',
