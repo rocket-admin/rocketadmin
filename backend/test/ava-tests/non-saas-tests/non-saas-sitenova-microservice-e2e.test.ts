@@ -425,8 +425,9 @@ test.serial(`${currentTest} refuses every route (403), even with public read and
 	t.is(before.status, 200);
 
 	// The policy is the only thing that changes. The token and the public grant stay valid.
-	const connectionRepository = app.get(BaseType.GLOBAL_DB_CONTEXT, { strict: false }).connectionRepository;
-	await connectionRepository.updateConnectionSiteRuntimePolicy(connectionId, null);
+	await app
+		.get<DataSource>(BaseType.DATA_SOURCE)
+		.query(`UPDATE "connection" SET "site_runtime_policy" = NULL WHERE "id" = $1`, [connectionId]);
 
 	const email = faker.internet.email().toLowerCase();
 	for (const route of SITE_API_ROUTES) {
@@ -639,7 +640,7 @@ currentTest = 'GET /internal/sitenova/connection/:connectionId (internal, micros
 // a `duplicate key value violates unique constraint "IDX_f39a47aac503fe096b0c77f2b3"` 500 for
 // every loser of the race.
 test.serial(`${currentTest} concurrent first requests provision one signing key`, async (t) => {
-	const { connectionId, userId } = await createConnectionAndTable();
+	const { connectionId, userId } = await createSiteConnectionAndTable();
 
 	const responses = await Promise.all(
 		Array.from({ length: 8 }, () =>
