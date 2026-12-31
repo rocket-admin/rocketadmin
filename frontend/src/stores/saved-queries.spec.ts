@@ -7,7 +7,7 @@ import type { SavedQuery } from '@/models/saved-query';
 import { useNotificationsStore } from './notifications';
 import { savedQueryKeys, useSavedQueriesQuery, useSavedQueriesStore } from './saved-queries';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '/api', saasURL: '' } }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '/api' } }));
 
 const savedQuery: Partial<SavedQuery> = { id: 'q1', name: 'Revenue' };
 

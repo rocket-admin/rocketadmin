@@ -11,7 +11,6 @@ import posthog from 'posthog-js';
 import { ref } from 'vue';
 import AppDialogForm from '@/components/dialog/AppDialogForm.vue';
 import { UiInput, UiRadio, UiRadioGroup } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialogRef } from '@/composables/useDialog';
 import { type ExportTableParams, useTablesStore } from '@/stores/tables';
 import { downloadCsv } from './TableExportDialog.helpers';
@@ -44,7 +43,6 @@ async function exportCSV() {
 		const csv = await tables.exportTableCSV({ ...props.data, sortOrder, chunkSize });
 		downloadCsv(csv);
 		dialogRef.close();
-		trackEvent('Dashboard: db export is successful');
 		posthog.capture('Dashboard: db export is successful');
 	} catch {
 		// Reported by the store.

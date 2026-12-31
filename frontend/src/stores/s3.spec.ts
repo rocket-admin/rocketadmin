@@ -6,8 +6,8 @@ import { AlertType } from '@/models/alert';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useS3Store } from './s3';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 const connectionId = 'conn-123';
 const tableName = 'users';

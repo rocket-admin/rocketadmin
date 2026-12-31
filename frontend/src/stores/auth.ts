@@ -2,13 +2,11 @@
 // bookkeeping, the logout timer and the redirects after login and logout.
 //
 // The session itself is an httpOnly cookie; the client only keeps its expiry in localStorage.
-import * as Sentry from '@sentry/vue';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { api } from '@/api/client';
-import { getConfig } from '@/config';
 import { environment } from '@/environment';
-import { postLogoutUrl } from '@/lib/post-logout-url';
+import { SITENOVA_LOGIN_URL } from '@/lib/post-logout-url';
 import type { ExistingAuthUser } from '@/models/user';
 import { router } from '@/router';
 
@@ -149,21 +147,6 @@ export const useAuthStore = defineStore('auth', () => {
 		return withSession(api.post<AuthResponse>('/user/otp/login', { otpToken: code }, { notify: 'alert' }));
 	}
 
-	async function loginWithGoogle(token: string): Promise<AuthResponse> {
-		try {
-			return await withSession(
-				api.post<AuthResponse>(`${getConfig().saasURL}/saas/user/google/login`, { token }, { notify: 'alert' }),
-			);
-		} catch (error) {
-			Sentry.captureException(error);
-			throw error;
-		}
-	}
-
-	function loginWithGithub(): void {
-		location.assign(`${getConfig().saasURL}/saas/user/github/login/request`);
-	}
-
 	function requestEmailVerifications(): Promise<unknown> {
 		return api.get('/user/email/verify/request', {
 			notify: 'alert',
@@ -196,17 +179,16 @@ export const useAuthStore = defineStore('auth', () => {
 
 	/**
 	 * Port of AppComponent.logOut. An expired session in SaaS stays on the page (the caller goes to
-	 * /login). A deliberate SaaS logout leaves for the address from `postLogoutUrl`.
+	 * /login). A deliberate SaaS logout goes to the SiteNova login page.
 	 * The local cleanup runs also when the logout request fails (plan 84b). The error then goes to the caller.
 	 */
-	async function logOut(isTokenExpired = false, email?: string): Promise<void> {
-		revokeGoogleConsent(email);
+	async function logOut(isTokenExpired = false): Promise<void> {
 		try {
 			await api.post('/user/logout', undefined, { notify: 'snackbar', successMessage: 'User is logged out.' });
 		} finally {
 			clearSession();
 			if (environment.saas) {
-				if (!isTokenExpired) location.href = postLogoutUrl(location.hostname);
+				if (!isTokenExpired) location.href = SITENOVA_LOGIN_URL;
 			} else {
 				await router.push('/login');
 			}
@@ -222,8 +204,6 @@ export const useAuthStore = defineStore('auth', () => {
 		clearSession,
 		loginUser,
 		loginWith2FA,
-		loginWithGoogle,
-		loginWithGithub,
 		requestEmailVerifications,
 		verifyEmail,
 		fetchUserCompanies,
@@ -232,17 +212,3 @@ export const useAuthStore = defineStore('auth', () => {
 		logOut,
 	};
 });
-
-interface GoogleIdentity {
-	accounts?: { id?: { revoke?: (hint: string, callback: () => void) => void } };
-}
-
-function revokeGoogleConsent(email: string | undefined): void {
-	if (!email) return;
-	const google = (window as unknown as { google?: GoogleIdentity }).google;
-	try {
-		google?.accounts?.id?.revoke?.(email, () => {});
-	} catch (error) {
-		console.log('google error', error);
-	}
-}

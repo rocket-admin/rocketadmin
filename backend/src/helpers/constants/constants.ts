@@ -101,6 +101,18 @@ export const Constants = {
 		return new Date(Date.now() - 24 * 60 * 60 * 1000);
 	},
 
+	// The letters state the same lifetimes. Each value is a PostgreSQL interval.
+	PASSWORD_RESET_TOKEN_LIFETIME: '3 hours',
+	EMAIL_CHANGE_TOKEN_LIFETIME: '3 hours',
+
+	// The pages of the SaaS service that receive the email tokens. A link base must match one of them.
+	EMAIL_LINK_PATHS: {
+		EMAIL_VERIFICATION: '/saas/user/email/verify',
+		PASSWORD_RESET: '/saas/user/password/reset',
+		EMAIL_CHANGE: '/saas/user/email/change',
+		COMPANY_INVITE: '/saas/company/invite',
+	},
+
 	CRON_SHEDULE: '30 5 13 * * *',
 	COUNT_QUERY_TIMEOUT_MS: 2000,
 	EMAIL_VALIDATION_TIMEOUT: 1000,
@@ -261,7 +273,7 @@ export const Constants = {
 
 	APP_DOMAIN_ADDRESS: appConfig.app.domainAddress,
 
-	PRIMARY_SAAS_DOMAINS: ['app.rocketadmin.com', 'saas.rocketadmin.com', 'rocket.sitenova.com', 'app.sitenova.com'],
+	PRIMARY_SAAS_DOMAINS: ['saas.rocketadmin.com', 'rocket.sitenova.com', 'app.sitenova.com'],
 
 	APP_REQUEST_DOMAINS(): Array<string> {
 		const allowedDomains = [...Constants.PRIMARY_SAAS_DOMAINS, Constants.APP_DOMAIN_ADDRESS];

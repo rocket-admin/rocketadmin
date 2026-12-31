@@ -24,7 +24,6 @@ import {
 	UiSwitch,
 	vTooltip,
 } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialogRef } from '@/composables/useDialog';
 import { getTableTypes } from '@/lib/setup-table-row-structure';
 import type { TableField, WidgetStructure } from '@/models/table';
@@ -288,7 +287,6 @@ async function handleSaveFilters() {
 			await tables.updateSavedFilter(connectionID, tableName, filtersSet.id, payload);
 		} else {
 			await tables.createSavedFilter(connectionID, tableName, payload);
-			trackEvent('Saved filters: saved filter is created successfully');
 			posthog.capture('Saved filters: saved filter is created successfully');
 		}
 		dialogRef.close(true);

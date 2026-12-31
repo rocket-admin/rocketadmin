@@ -3,6 +3,7 @@ import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
 import { Messages } from '../../../exceptions/text/messages.js';
+import { Constants } from '../../../helpers/constants/constants.js';
 import { ValidationHelper } from '../../../helpers/validators/validation-helper.js';
 import { EmailService } from '../../email/email/email.service.js';
 import { OperationResultMessageWithEmailPayloadDs } from '../application/data-structures/operation-result-message.ds.js';
@@ -66,7 +67,10 @@ export class RequestEmailVerificationUseCase
 			foundUser.email,
 			rawToken,
 			null,
-			ValidationHelper.resolveEmailVerificationLinkBase(inputData.verificationLinkBase),
+			ValidationHelper.resolveEmailVerificationLinkBase(
+				inputData.verificationLinkBase,
+				Constants.EMAIL_LINK_PATHS.EMAIL_VERIFICATION,
+			),
 		);
 		return { message: Messages.EMAIL_VERIFICATION_REQUESTED };
 	}

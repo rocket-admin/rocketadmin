@@ -1,8 +1,7 @@
 // Helpers shared by the secrets page and its dialogs. They are the expiry checks, Angular's `date`
 // pipe formats, the `<input type="date">` value conversions that replace mat-datepicker, and the
-// analytics events. Angular sent each event to both Amplitude and PostHog.
+// PostHog events.
 import posthog from 'posthog-js';
-import { trackEvent } from '@/composables/useAnalytics';
 import type { Secret } from '@/models/secret';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -60,6 +59,5 @@ export function dateInputToIso(value: string): string | undefined {
 }
 
 export function trackSecretsEvent(action: string): void {
-	trackEvent(action);
 	posthog.capture(action);
 }

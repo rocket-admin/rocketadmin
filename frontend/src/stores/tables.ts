@@ -10,7 +10,6 @@ import posthog from 'posthog-js';
 import { ref } from 'vue';
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router';
 import { api, isApiError } from '@/api/client';
-import { trackEvent } from '@/composables/useAnalytics';
 import { tableEvents } from '@/lib/table-events';
 import type { TableCategory } from '@/models/connection';
 import type {
@@ -400,6 +399,5 @@ export function bindTablesToRouter(router: Router): () => void {
 }
 
 function trackFailure(action: string): void {
-	trackEvent(action);
 	posthog.capture(action);
 }

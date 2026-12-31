@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AiStreamChunk, isAiStreamChunk, useAiStore } from './ai';
 import { useNotificationsStore } from './notifications';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '/api', saasURL: '' } }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '/api' } }));
 
 function ndjsonResponse(lines: string[], headers: Record<string, string> = {}): Response {
 	const encoder = new TextEncoder();

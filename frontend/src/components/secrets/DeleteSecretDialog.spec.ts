@@ -5,10 +5,9 @@ import DeleteSecretDialog from './DeleteSecretDialog.vue';
 import { buttonByText, isOpen, mockSecret, openDialog } from './secretsTestUtils';
 
 const store = vi.hoisted(() => ({ deleteSecret: vi.fn() }));
-const trackEvent = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/secrets', () => ({ useSecretsStore: () => store }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent }));
-vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
+vi.mock('posthog-js', () => ({ default: { capture } }));
 
 let wrapper: VueWrapper;
 
@@ -43,7 +42,7 @@ describe('DeleteSecretDialog', () => {
 
 		expect(store.deleteSecret).toHaveBeenCalledTimes(1);
 		expect(store.deleteSecret).toHaveBeenCalledWith('test-secret');
-		expect(trackEvent).toHaveBeenCalledWith('Secrets: secret deleted successfully');
+		expect(capture).toHaveBeenCalledWith('Secrets: secret deleted successfully');
 		await expect(dialogRef.afterClosed()).resolves.toBe(true);
 		expect(isOpen(wrapper)).toBe(false);
 	});

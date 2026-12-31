@@ -20,13 +20,11 @@ export interface AccountLink {
 	icon: string;
 	label: string;
 	testId: string;
-	saasOnly?: boolean;
 }
 
 export const ACCOUNT_LINKS: AccountLink[] = [
 	{ to: '/company', icon: 'apartment', label: 'Company', testId: 'company-link-account-menu' },
 	{ to: '/secrets', icon: 'key', label: 'Secrets', testId: 'secrets-link-account-menu' },
-	{ to: '/zapier', icon: 'electric_bolt', label: 'Zapier', testId: 'zapier-link-account-menu', saasOnly: true },
 ];
 
 export const HELP_CENTER_URL = 'https://docs.rocketadmin.com/';

@@ -6,7 +6,7 @@ Stack: Vite, Vue 3 (`<script setup lang="ts">`), Pinia, vue-router 4, TanStack V
 
 ```bash
 pnpm install
-pnpm dev            # dev server, mode `development`, proxies /api to app.rocketadmin.com
+pnpm dev            # dev server, mode `development`, proxies /api to rocket.sitenova.com
 pnpm dev:saas       # dev server, mode `saas`
 pnpm build          # mode `production` (self-hosted)
 pnpm build:saas     # mode `saas-production` (uses index.saas.html)

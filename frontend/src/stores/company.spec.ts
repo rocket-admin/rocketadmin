@@ -2,18 +2,13 @@ import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { AlertActionType, AlertType } from '@/models/alert';
 import { type CompanyMember, CompanyMemberRole } from '@/models/company';
 import { SubscriptionPlans } from '@/models/user';
-import { useNotificationsStore } from '@/stores/notifications';
 import { type FullCompany, useCompanyStore } from './company';
 
 vi.mock('@/api/client', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: 'https://saas.test' }) }));
-vi.mock('@/environment', () => ({ environment: { saasHostnames: ['app.rocketadmin.com', 'localhost'] } }));
 
 const get = vi.mocked(api.get);
-const post = vi.mocked(api.post);
 const put = vi.mocked(api.put);
 const del = vi.mocked(api.delete);
 
@@ -48,14 +43,7 @@ describe('company store', () => {
 		routeGets({
 			'/company/my/full': company,
 			'/company/users/company-1': [member],
-			'https://saas.test/saas/custom-domain/company-1': { success: false },
 		});
-	});
-
-	it('tells a customer domain from our own hostnames', () => {
-		const store = useCompanyStore();
-		expect(store.isCustomDomain('app.rocketadmin.com')).toBe(false);
-		expect(store.isCustomDomain('admin.example.com')).toBe(true);
 	});
 
 	it('keeps the company and its members', async () => {
@@ -183,58 +171,5 @@ describe('company store', () => {
 		await expect(useCompanyStore().suspendCompanyMember('company-1', ['a@b.c'])).rejects.toThrow('nope');
 		await flushPromises();
 		expect(get).not.toHaveBeenCalled();
-	});
-
-	describe('custom domain', () => {
-		it('is read from the SaaS API', async () => {
-			const store = useCompanyStore();
-			await store.getCustomDomain('company-1');
-
-			expect(get).toHaveBeenCalledWith('https://saas.test/saas/custom-domain/company-1', { notify: 'snackbar' });
-			expect(store.customDomain).toEqual({ success: false });
-		});
-
-		it('shows a success alert with an Open link once registered, then reloads it', async () => {
-			post.mockResolvedValueOnce({});
-			const store = useCompanyStore();
-
-			await store.createCustomDomain('company-1', 'admin.example.com');
-			await flushPromises();
-
-			expect(post).toHaveBeenCalledWith(
-				'https://saas.test/saas/custom-domain/register/company-1',
-				{ hostname: 'admin.example.com' },
-				{ notify: 'snackbar' },
-			);
-			const alert = useNotificationsStore().alert;
-			expect(alert?.type).toBe(AlertType.Success);
-			expect(alert?.actions?.[0]).toEqual({
-				type: AlertActionType.Anchor,
-				caption: 'Open',
-				to: 'https://admin.example.com',
-			});
-			expect(get).toHaveBeenCalledWith('https://saas.test/saas/custom-domain/company-1', { notify: 'snackbar' });
-		});
-
-		it('is updated and deleted, reloading it each time', async () => {
-			put.mockResolvedValueOnce({});
-			del.mockResolvedValueOnce({});
-			const store = useCompanyStore();
-
-			await store.updateCustomDomain('company-1', 'new.example.com');
-			await store.deleteCustomDomain('company-1');
-			await flushPromises();
-
-			expect(put).toHaveBeenCalledWith(
-				'https://saas.test/saas/custom-domain/update/company-1',
-				{ hostname: 'new.example.com' },
-				{ notify: 'snackbar', successMessage: 'Custom domain has been updated.' },
-			);
-			expect(del).toHaveBeenCalledWith('https://saas.test/saas/custom-domain/delete/company-1', {
-				notify: 'snackbar',
-				successMessage: 'Custom domain has been removed.',
-			});
-			expect(get).toHaveBeenCalledTimes(2);
-		});
 	});
 });

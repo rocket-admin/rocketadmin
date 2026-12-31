@@ -72,7 +72,7 @@ export function useAppSession() {
 	});
 
 	async function logOut(): Promise<void> {
-		await auth.logOut(false, user.currentUser?.email);
+		await auth.logOut();
 	}
 
 	function dismissFeatureNotification(): void {

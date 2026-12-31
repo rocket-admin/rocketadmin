@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const isSaasMode = (mode: string) => mode === 'saas' || mode === 'saas-production';
 
-// SaaS builds serve index.saas.html (Intercom, gtag, GSI, Turnstile, loader) as index.html,
+// SaaS builds serve index.saas.html (Intercom, Turnstile, loader) as index.html,
 // like the `index` option of the Angular `saas` and `saas-production` configurations.
 function saasIndexHtml(mode: string): Plugin {
 	return {
@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => ({
 		proxy: {
 			// Anchored with the trailing slash: a bare '/api' prefix also proxies the /api-keys page.
 			'^/api/': {
-				target: 'https://app.rocketadmin.com',
+				target: 'https://rocket.sitenova.com',
 				changeOrigin: true,
 				secure: false,
 			},

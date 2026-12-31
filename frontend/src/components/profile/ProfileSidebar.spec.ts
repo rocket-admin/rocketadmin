@@ -1,13 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { environment } from '@/environment';
 import ProfileSidebar from './ProfileSidebar.vue';
 
 const uiSettings = vi.hoisted(() => ({ getUiSettings: vi.fn(), updateGlobalSetting: vi.fn() }));
 vi.mock('@/stores/ui-settings', () => ({ useUiSettingsStore: () => uiSettings }));
 
-async function mountSidebar(activeTab: 'account' | 'company' | 'api' | 'secrets' | 'zapier' = 'account') {
+async function mountSidebar(activeTab: 'account' | 'company' | 'api' | 'secrets' = 'account') {
 	const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', component: {} }] });
 	router.push('/');
 	await router.isReady();
@@ -19,12 +18,11 @@ async function mountSidebar(activeTab: 'account' | 'company' | 'api' | 'secrets'
 describe('ProfileSidebar', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		environment.saas = false;
 		uiSettings.getUiSettings.mockResolvedValue(null);
 	});
 
-	it('links the account pages, Zapier only on SaaS', async () => {
-		let wrapper = await mountSidebar();
+	it('links the account pages', async () => {
+		const wrapper = await mountSidebar();
 		expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual([
 			'/user-settings',
 			'/company',
@@ -32,12 +30,6 @@ describe('ProfileSidebar', () => {
 			'/api-keys',
 		]);
 		expect(wrapper.text()).toContain('General');
-		wrapper.unmount();
-
-		environment.saas = true;
-		wrapper = await mountSidebar();
-		expect(wrapper.findAll('a').at(-1)?.attributes('href')).toBe('/zapier');
-		expect(wrapper.findAll('a')).toHaveLength(5);
 		wrapper.unmount();
 	});
 

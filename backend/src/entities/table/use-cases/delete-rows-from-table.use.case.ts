@@ -4,15 +4,12 @@ import { buildDAOsTableSettingsDs } from '@rocketadmin/shared-code/dist/src/help
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { LogOperationTypeEnum } from '../../../enums/log-operation-type.enum.js';
 import { OperationResultStatusEnum } from '../../../enums/operation-result-status.enum.js';
 import { PrimaryKeyMissingException } from '../../../exceptions/custom-exceptions/primary-key-missing-exception.js';
 import { Messages } from '../../../exceptions/text/messages.js';
 import { compareArrayElements } from '../../../helpers/compare-array-elements.js';
 import { getErrorMessage } from '../../../helpers/get-error-message.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
-import { isTestConnectionUtil } from '../../connection/utils/is-test-connection-util.js';
 import { TableLogsService } from '../../table-logs/table-logs.service.js';
 import { DeleteRowsFromTableDs } from '../application/data-structures/delete-row-from-table.ds.js';
 import { buildCommonTableSettingsInput } from '../utils/build-common-table-settings-input.util.js';
@@ -36,7 +33,6 @@ export class DeleteRowsFromTableUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private amplitudeService: AmplitudeService,
 		private tableLogsService: TableLogsService,
 	) {
 		super();
@@ -150,18 +146,12 @@ export class DeleteRowsFromTableUseCase
 			});
 			throw error;
 		} finally {
-			const createdLogs = await this.tableLogsService.createAndSaveNewLogsUtil(
+			await this.tableLogsService.createAndSaveNewLogsUtil(
 				deleteOperationsResults,
 				userId,
 				connection,
 				tableName,
 				LogOperationTypeEnum.deleteRow,
-			);
-			const isTest = isTestConnectionUtil(connection);
-			await this.amplitudeService.formAndSendLogRecord(
-				isTest ? AmplitudeEventTypeEnum.tableRowDeletedTest : AmplitudeEventTypeEnum.tableRowDeleted,
-				userId,
-				{ operationCount: createdLogs?.length ?? 0 },
 			);
 		}
 	}

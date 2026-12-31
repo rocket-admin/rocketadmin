@@ -3,11 +3,9 @@ import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
 import { AccessLevelEnum } from '../../../enums/access-level.enum.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { Messages } from '../../../exceptions/text/messages.js';
 import { isSaaS } from '../../../helpers/app/is-saas.js';
 import { Constants } from '../../../helpers/constants/constants.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
 import { CedarPermissionsService } from '../../cedar-authorization/cedar-permissions.service.js';
 import { generateCedarPolicyForGroup } from '../../cedar-authorization/cedar-policy-generator.js';
 import { GroupEntity } from '../../group/group.entity.js';
@@ -32,7 +30,6 @@ export class FindAllConnectionsUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private amplitudeService: AmplitudeService,
 		private readonly cedarPermissions: CedarPermissionsService,
 	) {
 		super();
@@ -140,7 +137,6 @@ export class FindAllConnectionsUseCase
 			};
 		});
 
-		await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.connectionListReceived, user.id);
 		return {
 			connections: connectionsWithPermissions,
 			connectionsCount: connectionsWithPermissions.length,

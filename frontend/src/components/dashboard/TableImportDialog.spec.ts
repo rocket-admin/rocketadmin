@@ -6,8 +6,7 @@ import { useDialog } from '@/composables/useDialog';
 import { useTablesStore } from '@/stores/tables';
 import TableImportDialog, { type TableImportDialogData } from './TableImportDialog.vue';
 
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 const data: TableImportDialogData = { connectionID: '12345678', tableName: 'users', isTestConnection: false };
@@ -56,7 +55,6 @@ describe('TableImportDialog', () => {
 
 		expect(importCsv).toHaveBeenCalledWith('12345678', 'users', file);
 		await expect(ref.afterClosed()).resolves.toBeUndefined();
-		expect(analytics.trackEvent).toHaveBeenCalledWith('Dashboard: db import is successful');
 		expect(analytics.capture).toHaveBeenCalledWith('Dashboard: db import is successful');
 		wrapper.unmount();
 	});
@@ -71,7 +69,7 @@ describe('TableImportDialog', () => {
 		await flushPromises();
 
 		expect(wrapper.find('form').exists()).toBe(true);
-		expect(analytics.trackEvent).not.toHaveBeenCalled();
+		expect(analytics.capture).not.toHaveBeenCalled();
 		wrapper.unmount();
 	});
 

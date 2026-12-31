@@ -50,7 +50,6 @@ export interface EmailConfig {
 export interface ThirdPartyConfig {
 	sentryDsn: string | null;
 	intercomKey: string | null;
-	amplitudeApiKey: string | null;
 	slackBotAccessToken: string | null;
 	turnstileSecretKey: string | null;
 	saasUrl: string;
@@ -174,7 +173,6 @@ export class AppConfig {
 		this.thirdParty = Object.freeze({
 			sentryDsn: readString('SENTRY_DSN'),
 			intercomKey: readString('INTERCOM_KEY'),
-			amplitudeApiKey: readString('AMPLITUDE_API_KEY'),
 			slackBotAccessToken: readString('SLACK_BOT_ACCESS_TOKEN'),
 			turnstileSecretKey: readString('TURNSTILE_SECRET_KEY'),
 			saasUrl: readString('SAAS_URL') ?? DEFAULT_SAAS_URL,

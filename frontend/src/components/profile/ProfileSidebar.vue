@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // Port of frontend/src/app/components/profile/profile-sidebar: the collapsible navigation of the
-// account pages (user settings, company, secrets, API keys, Zapier). The collapsed state is a
+// account pages (user settings, company, secrets, API keys). The collapsed state is a
 // global UI setting (`profileSidebarCollapsed`). Hidden on narrow screens, like Angular.
 import { onMounted, ref } from 'vue';
 import { UiButton, UiDivider, UiIcon, UiIconButton, UiList, UiListItem, vTooltip } from '@/components/ui';
-import { environment } from '@/environment';
 import { useUiSettingsStore } from '@/stores/ui-settings';
 
-export type ProfileTab = 'account' | 'company' | 'api' | 'secrets' | 'zapier';
+export type ProfileTab = 'account' | 'company' | 'api' | 'secrets';
 
 withDefaults(
 	defineProps<{
@@ -35,12 +34,7 @@ const groups: { label: string; links: SidebarLink[] }[] = [
 	{ label: 'Security', links: [{ tab: 'secrets', to: '/secrets', icon: 'key', caption: 'Secrets' }] },
 	{
 		label: 'Developer',
-		links: [
-			{ tab: 'api', to: '/api-keys', icon: 'vpn_key', caption: 'API Keys' },
-			...(environment.saas
-				? [{ tab: 'zapier' as const, to: '/zapier', icon: 'electric_bolt', caption: 'Zapier' }]
-				: []),
-		],
+		links: [{ tab: 'api', to: '/api-keys', icon: 'vpn_key', caption: 'API Keys' }],
 	},
 ];
 

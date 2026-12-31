@@ -83,7 +83,6 @@ async function bootstrap() {
 				'https://app.autoadmin.org',
 				'http://localhost:4200',
 				'https://app.rocketadmin.org',
-				'https://app-beta.rocketadmin.com',
 				...Constants.PRIMARY_SAAS_DOMAINS.map((domain) => `https://${domain}`),
 				Constants.APP_DOMAIN_ADDRESS,
 			],

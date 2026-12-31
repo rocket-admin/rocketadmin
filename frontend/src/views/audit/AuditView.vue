@@ -22,7 +22,6 @@ import {
 	UiSelect,
 	UiTable,
 } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialog } from '@/composables/useDialog';
 import { environment } from '@/environment';
 import { normalizeTableName } from '@/lib/normalize';
@@ -156,7 +155,6 @@ function onUserChange(value: string | string[] | null) {
 }
 
 function trackBoth(action: string) {
-	trackEvent(action);
 	posthog.capture(action);
 }
 

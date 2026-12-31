@@ -2,7 +2,7 @@
 // frontend/src/app/app-routing.module.ts (and its routes/*.routes.ts children) resolves in the
 // Vue router with the same path, guard and title. So existing bookmarks and emailed links keep
 // working. The Angular table is a snapshot, so this spec outlives the deletion of frontend/.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { routes } from './routes';
 
@@ -40,7 +40,6 @@ const angularPages: AngularRoute[] = [
 	{ path: 'dashboard/:connection-id/:table-name/settings', auth: true },
 	{ path: 'dashboard/:connection-id/:table-name/actions', auth: true },
 	{ path: 'permissions/:connection-id', auth: true },
-	{ path: 'zapier', auth: true },
 	{ path: 'panels/:connection-id', auth: true, title: 'Saved Queries | Rocketadmin' },
 	{ path: 'panels/:connection-id/new', auth: true, title: 'Create Query | Rocketadmin' },
 	{ path: 'panels/:connection-id/:query-id', auth: true, title: 'Edit Query | Rocketadmin' },
@@ -56,6 +55,7 @@ const angularRedirects: Record<string, string> = {
 	upgrade: '/connections-list',
 	'upgrade/payment': '/connections-list',
 	'subscription/success': '/connections-list',
+	zapier: '/connections-list',
 };
 
 // A concrete URL for an Angular path: `:connection-id` becomes `connection-id-value`.
@@ -67,6 +67,24 @@ function resolve(url: string) {
 	const router = createRouter({ history: createMemoryHistory(), routes });
 	return router.resolve(url);
 }
+
+describe('password recovery in the SaaS build', () => {
+	afterEach(() => {
+		vi.doUnmock('@/environment');
+		vi.resetModules();
+	});
+
+	it('has no recovery pages', async () => {
+		vi.resetModules();
+		vi.doMock('@/environment', () => ({ environment: { saas: true } }));
+		const { routes: saasRoutes } = await import('./routes');
+		const router = createRouter({ history: createMemoryHistory(), routes: saasRoutes });
+
+		expect(router.resolve('/forget-password').name).toBe('not-found');
+		expect(router.resolve('/external/user/password/reset/verify/token').name).toBe('not-found');
+		expect(router.resolve('/login').name).toBe('login');
+	});
+});
 
 describe('route parity with the Angular app', () => {
 	it.each(angularPages)('/$path resolves to a page with the same guard and title', ({ path, auth, title }) => {

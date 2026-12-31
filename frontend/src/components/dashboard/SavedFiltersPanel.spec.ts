@@ -24,8 +24,7 @@ import SavedFiltersPanel from './SavedFiltersPanel.vue';
 // The panel only reads these two from the connections store.
 const connections = vi.hoisted(() => ({ canEditConnection: false, currentConnection: { type: 'postgres' } }));
 vi.mock('@/stores/connections', () => ({ useConnectionsStore: () => connections }));
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 const mockFilter: SavedFilterRecord = {
@@ -318,7 +317,7 @@ describe('SavedFiltersPanel', () => {
 					filtersSet: { name: '', filters: {} },
 				}),
 			);
-			expect(analytics.trackEvent).toHaveBeenCalledWith('Saved filters: first time setup is clicked');
+			expect(analytics.capture).toHaveBeenCalledWith('Saved filters: first time setup is clicked');
 		});
 
 		it('edits and deletes a filter from its menu', async () => {

@@ -20,7 +20,6 @@ import { onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
 import { isApiError } from '@/api/client';
 import AppMarkdown from '@/components/shared/AppMarkdown.vue';
 import { UiIconButton, UiInput, UiTextarea } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { type AiStreamChunk, useAiStore } from '@/stores/ai';
 import { useConnectionsStore } from '@/stores/connections';
 import { useTableStateStore } from '@/stores/table-state';
@@ -288,7 +287,6 @@ function onWelcomeInputFocus() {
 }
 
 function track(action: string, properties?: Record<string, unknown>) {
-	trackEvent(action, properties);
 	if (properties) posthog.capture(action, properties);
 	else posthog.capture(action);
 }

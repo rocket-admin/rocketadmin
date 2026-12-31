@@ -9,22 +9,20 @@ describe('loadConfig', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('reads baseURL and saasURL from the config file', async () => {
-		const fetchFn = vi
-			.fn<typeof fetch>()
-			.mockResolvedValue(jsonResponse({ baseURL: '/custom-api', saasURL: 'https://saas' }));
+	it('reads baseURL from the config file', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ baseURL: '/custom-api' }));
 
 		const config = await loadConfig('/config.json', fetchFn);
 
 		expect(fetchFn).toHaveBeenCalledWith('/config.json', { cache: 'no-cache' });
-		expect(config).toEqual({ baseURL: '/custom-api', saasURL: 'https://saas' });
+		expect(config).toEqual({ baseURL: '/custom-api' });
 		expect(getConfig()).toEqual(config);
 	});
 
 	it('falls back to defaults for missing fields', async () => {
 		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ baseURL: '/custom-api' }));
 
-		expect(await loadConfig('/config.json', fetchFn)).toEqual({ baseURL: '/custom-api', saasURL: '' });
+		expect(await loadConfig('/config.json', fetchFn)).toEqual({ baseURL: '/custom-api' });
 	});
 
 	it('falls back to defaults when the request fails', async () => {

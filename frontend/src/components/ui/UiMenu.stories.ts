@@ -40,7 +40,6 @@ export const AccountMenu: Story = {
         </UiMenuItem>
         <UiMenuItem to="/company" icon="apartment">Company</UiMenuItem>
         <UiMenuItem to="/secrets" icon="key">Secrets</UiMenuItem>
-        <UiMenuItem to="/zapier" icon="electric_bolt">Zapier</UiMenuItem>
         <UiMenuItem href="https://docs.rocketadmin.com/" target="_blank" icon="help">Help center</UiMenuItem>
         <UiMenuItem icon="logout">Log out</UiMenuItem>
       </UiMenu>

@@ -10,8 +10,9 @@ export const userPasswordResetCustomRepositoryExtension = {
 			.where('password_reset.verification_string = :ver_string', {
 				ver_string: verificationString,
 			})
-			.andWhere('password_reset.createdAt >= :valid_after', {
-				valid_after: Constants.ONE_DAY_AGO(),
+			// `createdAt` has no time zone. The database sets it, so the database also compares it.
+			.andWhere('password_reset.createdAt >= CURRENT_TIMESTAMP - CAST(:lifetime AS interval)', {
+				lifetime: Constants.PASSWORD_RESET_TOKEN_LIFETIME,
 			});
 		return await qb.getOne();
 	},

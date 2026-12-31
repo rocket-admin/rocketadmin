@@ -12,6 +12,7 @@ import { UserRoleEnum } from '../../../entities/user/enums/user-role.enum.js';
 import { UserEntity } from '../../../entities/user/user.entity.js';
 import { EmailAlreadyRegisteredException } from '../../../exceptions/custom-exceptions/email-already-registered.exception.js';
 import { Messages } from '../../../exceptions/text/messages.js';
+import { Constants } from '../../../helpers/constants/constants.js';
 import { ValidationHelper } from '../../../helpers/validators/validation-helper.js';
 import { SaasRegisteredUserRO } from '../data-structures/saas-email-flows.dtos.js';
 import { ISaasRegisterUser } from './saas-use-cases.interface.js';
@@ -121,7 +122,10 @@ export class SaasUsualRegisterUseCase
 		// The satellite may route the confirmation link through itself (SiteNova). A disallowed or
 		// malformed base silently falls back to the legacy link. Never fail the registration over it.
 		// Custom domains retired (plan 46): the legacy link is built on the default domain.
-		const verificationLinkBase = ValidationHelper.resolveEmailVerificationLinkBase(emailVerificationLinkBase);
+		const verificationLinkBase = ValidationHelper.resolveEmailVerificationLinkBase(
+			emailVerificationLinkBase,
+			Constants.EMAIL_LINK_PATHS.EMAIL_VERIFICATION,
+		);
 
 		await this.emailService.sendEmailConfirmation(savedUser.email, rawToken, null, verificationLinkBase);
 

@@ -20,7 +20,6 @@ import AppDialogForm from '@/components/dialog/AppDialogForm.vue';
 import { usesDefaultFilter } from '@/components/fields/filter/comparatorType';
 import DefaultFilter from '@/components/fields/filter/DefaultFilter.vue';
 import { type AutocompleteOption, UiAutocomplete, UiButton, UiField, UiIconButton } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialogRef } from '@/composables/useDialog';
 import { getComparatorsFromUrl, getFiltersFromUrl } from '@/lib/parse-filter-params';
 import { getTableTypes } from '@/lib/setup-table-row-structure';
@@ -228,7 +227,6 @@ function focusOnField(fieldName: string) {
 }
 
 function track(action: string) {
-	trackEvent(action);
 	posthog.capture(action);
 }
 

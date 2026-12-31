@@ -46,7 +46,7 @@ export const EMAIL_TEXT = {
 		EMAIL_SUBJECT: 'Email Change Request',
 		EMAIL_TEXT: (link: string) => `We received a request to change your email address.
     Follow the link to confirm - ${link}.
-    If you didn't request an email change, please contact our support team or reply to this email with your questions.`,
+    If you don't use this link within 3 hours, it will expire. If you didn't request an email change, please contact our support team or reply to this email with your questions.`,
 	},
 
 	RESET_PASSWORD_REQUEST: {

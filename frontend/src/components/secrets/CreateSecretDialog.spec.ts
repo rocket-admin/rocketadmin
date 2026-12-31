@@ -4,10 +4,9 @@ import CreateSecretDialog from './CreateSecretDialog.vue';
 import { isOpen, mockSecret, openDialog } from './secretsTestUtils';
 
 const store = vi.hoisted(() => ({ createSecret: vi.fn() }));
-const trackEvent = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/secrets', () => ({ useSecretsStore: () => store }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent }));
-vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
+vi.mock('posthog-js', () => ({ default: { capture } }));
 
 let wrapper: VueWrapper;
 
@@ -207,7 +206,7 @@ describe('CreateSecretDialog', () => {
 				masterEncryption: undefined,
 				masterPassword: undefined,
 			});
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: secret created successfully');
+			expect(capture).toHaveBeenCalledWith('Secrets: secret created successfully');
 			await expect(dialogRef.afterClosed()).resolves.toBe(true);
 		});
 

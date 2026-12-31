@@ -35,11 +35,9 @@ describe('MasterEncryptionPassword', () => {
 			key,
 		);
 		expect(wrapper.text()).toContain('Rocketadmin will not store your master password.');
-		expect(trackConnectionEvent).toHaveBeenCalledWith(
-			'Connection creds: client-side encryption is switched',
-			{ enable: true },
-			undefined,
-		);
+		expect(trackConnectionEvent).toHaveBeenCalledWith('Connection creds: client-side encryption is switched', {
+			enable: true,
+		});
 	});
 
 	it('does not generate a password when switched off', async () => {

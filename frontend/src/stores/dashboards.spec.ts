@@ -7,7 +7,7 @@ import type { Dashboard, DashboardWidget } from '@/models/dashboard';
 import { dashboardKeys, useDashboardQuery, useDashboardsQuery, useDashboardsStore } from './dashboards';
 import { useNotificationsStore } from './notifications';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '/api', saasURL: '' } }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '/api' } }));
 
 const dashboard: Dashboard = {
 	id: 'd1',
