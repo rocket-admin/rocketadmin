@@ -20,7 +20,6 @@ const uiSettings = reactive({ isDarkMode: false });
 vi.mock('@/stores/connections', () => ({ useConnectionsStore: () => connections }));
 vi.mock('@/stores/user', () => ({ useUserStore: () => user }));
 vi.mock('@/stores/ui-settings', () => ({ useUiSettingsStore: () => uiSettings }));
-vi.mock('@/environment', () => ({ environment: { saas: false } }));
 
 function makeRouter() {
 	const blank = { template: '<div />' };
@@ -123,22 +122,6 @@ describe('AppNavDrawer', () => {
 
 		expect(wrapper.emitted('update:open')).toEqual([[false]]);
 		expect(wrapper.emitted('log-out')).toHaveLength(1);
-		wrapper.unmount();
-	});
-
-	it('hides Zapier outside SaaS', async () => {
-		const router = makeRouter();
-		router.push('/');
-		await router.isReady();
-		const wrapper = mount(AppNavDrawer, {
-			props: { open: true },
-			global: { plugins: [router] },
-			attachTo: document.body,
-		});
-		await flushPromises();
-
-		expect(wrapper.find('[data-testid="zapier-link-account-menu"]').exists()).toBe(false);
-		expect(wrapper.find('[data-testid="secrets-link-account-menu"]').exists()).toBe(true);
 		wrapper.unmount();
 	});
 });

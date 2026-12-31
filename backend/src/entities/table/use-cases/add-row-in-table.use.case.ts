@@ -5,7 +5,6 @@ import { buildDAOsTableSettingsDs } from '@rocketadmin/shared-code/dist/src/help
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { LogOperationTypeEnum } from '../../../enums/log-operation-type.enum.js';
 import { OperationResultStatusEnum } from '../../../enums/operation-result-status.enum.js';
 import { TableActionEventEnum } from '../../../enums/table-action-event-enum.js';
@@ -14,9 +13,7 @@ import { Messages } from '../../../exceptions/text/messages.js';
 import { getErrorMessage } from '../../../helpers/get-error-message.js';
 import { isObjectEmpty } from '../../../helpers/is-object-empty.js';
 import { toPrettyErrorsMsg } from '../../../helpers/to-pretty-errors-msg.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
 import { CedarPermissionsService } from '../../cedar-authorization/cedar-permissions.service.js';
-import { isTestConnectionUtil } from '../../connection/utils/is-test-connection-util.js';
 import { TableActionActivationService } from '../../table-actions/table-actions-module/table-action-activation.service.js';
 import { TableLogsService } from '../../table-logs/table-logs.service.js';
 import { AddRowInTableDs } from '../application/data-structures/add-row-in-table.ds.js';
@@ -44,7 +41,6 @@ export class AddRowInTableUseCase extends AbstractUseCase<AddRowInTableDs, Table
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private amplitudeService: AmplitudeService,
 		private tableLogsService: TableLogsService,
 		private tableActionActivationService: TableActionActivationService,
 		private readonly cedarPermissions: CedarPermissionsService,
@@ -216,11 +212,6 @@ export class AddRowInTableUseCase extends AbstractUseCase<AddRowInTableDs, Table
 				affected_primary_key: addedRowPrimaryKey,
 			};
 			await this.tableLogsService.crateAndSaveNewLogUtil(logRecord);
-			const isTest = isTestConnectionUtil(connection);
-			await this.amplitudeService.formAndSendLogRecord(
-				isTest ? AmplitudeEventTypeEnum.tableRowAddedTest : AmplitudeEventTypeEnum.tableRowAdded,
-				userId,
-			);
 
 			const foundAddTableActions = await this._dbContext.tableActionRepository.findTableActionsWithAddRowEvents(
 				connectionId,

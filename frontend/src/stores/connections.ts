@@ -206,7 +206,6 @@ export const useConnectionsStore = defineStore('connections', () => {
 	}
 
 	async function fetchConnections(): Promise<ConnectionListItem[]> {
-		checkAndSendConversion();
 		const res = await api.get<ConnectionsResponse>('/connections', { notify: 'alert' });
 		const connections = res.connections.map((item) => ({
 			...item,
@@ -406,27 +405,4 @@ function toDbCredentials(connection: Connection): Record<string, unknown> {
 		sshPort: Number.parseInt(connection.sshPort ?? '', 10),
 		type: connection.connectionType === ConnectionType.Agent ? `agent_${connection.type}` : connection.type,
 	};
-}
-
-const CONVERSION_DELAY_DAYS = 7;
-
-// Google Ads "repeat visit" conversion: fired once, the first time the list loads a week or more
-// after the first visit.
-function checkAndSendConversion(): void {
-	const now = new Date();
-	const firstVisitTime = localStorage.getItem('first_visit_time');
-	if (!firstVisitTime) {
-		localStorage.setItem('first_visit_time', now.toISOString());
-		return;
-	}
-	const days = Math.floor((now.getTime() - new Date(firstVisitTime).getTime()) / (1000 * 60 * 60 * 24));
-	if (days < CONVERSION_DELAY_DAYS || localStorage.getItem('repeat_conversion_sent')) return;
-
-	localStorage.setItem('repeat_conversion_sent', 'true');
-	const { gtag } = window as Window & { gtag?: (...args: unknown[]) => void };
-	gtag?.('event', 'conversion', {
-		send_to: 'AW-419937947/jqGyCJWo4qobEJv9nsgB',
-		value: 1.0,
-		currency: 'USD',
-	});
 }

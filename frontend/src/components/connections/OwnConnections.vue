@@ -6,7 +6,6 @@ import posthog from 'posthog-js';
 import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { UiButton, UiIcon } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { supportedDatabasesTitles, supportedOrderedDatabases } from '@/consts/databases';
 import { CompanyMemberRole } from '@/models/company';
 import { DBtype } from '@/models/connection';
@@ -116,7 +115,6 @@ function logoUrl(item: ConnectionListItem): string {
 }
 
 function track(action: string) {
-	trackEvent(action);
 	posthog.capture(action);
 }
 </script>

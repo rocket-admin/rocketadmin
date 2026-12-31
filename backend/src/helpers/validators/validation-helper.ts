@@ -57,47 +57,28 @@ export class ValidationHelper {
 		return countries.isValid(countryCode);
 	}
 
-	// Normalizes a satellite-provided link base for use in an email. Returns the base without
-	// trailing slashes when it passes the allowlist below, null otherwise. Callers then fall back to
-	// the legacy link: a bad base must never fail the underlying operation.
-	public static resolveEmailVerificationLinkBase(linkBase: string | null | undefined): string | null {
-		if (!linkBase || !ValidationHelper.isValidEmailVerificationLinkBase(linkBase)) {
+	// Checks a link base from the SaaS service before an email uses it. `expectedPath` is the only
+	// path that the flow accepts. The result is a new URL from the parsed origin and `expectedPath`.
+	// The input string never goes into an email: `new URL()` accepts spaces and line breaks in it.
+	// A bad base gives null. The caller then uses the default link, and the operation does not fail.
+	public static resolveEmailVerificationLinkBase(
+		linkBase: string | null | undefined,
+		expectedPath: string,
+	): string | null {
+		if (typeof linkBase !== 'string' || !URL.canParse(linkBase)) {
 			return null;
 		}
-		return linkBase.replace(/\/+$/, '');
-	}
-
-	// A confirmation-link prefix a satellite (rocketadmin-saas) may ask the core to embed in the
-	// verification email instead of the legacy `${APP_DOMAIN_ADDRESS}/external/...` link. Only
-	// http(s) URLs without credentials/query/hash pointing at a known SaaS domain are accepted.
-	public static isValidEmailVerificationLinkBase(linkBase: string): boolean {
-		if (typeof linkBase !== 'string' || linkBase.length === 0) {
-			return false;
-		}
-		let parsed: URL;
-		try {
-			parsed = new URL(linkBase);
-		} catch (_e) {
-			return false;
-		}
-		if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-			return false;
+		const parsed = new URL(linkBase);
+		if (!ValidationHelper.isAllowedEmailLinkOrigin(parsed)) {
+			return null;
 		}
 		if (parsed.username || parsed.password || parsed.search || parsed.hash) {
-			return false;
+			return null;
 		}
-		const allowedHostnames = new Set<string>(Constants.PRIMARY_SAAS_DOMAINS);
-		try {
-			allowedHostnames.add(new URL(Constants.APP_DOMAIN_ADDRESS).hostname);
-		} catch (_e) {
-			// APP_DOMAIN_ADDRESS can be a bare hostname. Fall through to the raw value
-			allowedHostnames.add(Constants.APP_DOMAIN_ADDRESS);
+		if (parsed.pathname.replace(/\/+$/, '') !== expectedPath) {
+			return null;
 		}
-		if (process.env.NODE_ENV !== 'production') {
-			allowedHostnames.add('localhost');
-			allowedHostnames.add('127.0.0.1');
-		}
-		return allowedHostnames.has(parsed.hostname);
+		return `${parsed.origin}${expectedPath}`;
 	}
 
 	public static validateOrThrowHttpExceptionEmail(email: string): boolean {
@@ -151,5 +132,29 @@ export class ValidationHelper {
 			);
 		}
 		return result;
+	}
+
+	// Production accepts only `https` on the default port of a known domain. Other environments also
+	// accept `http`, a custom port and the loopback hosts.
+	private static isAllowedEmailLinkOrigin(url: URL): boolean {
+		const isProduction = process.env.NODE_ENV === 'production';
+		if (url.protocol !== 'https:' && (isProduction || url.protocol !== 'http:')) {
+			return false;
+		}
+		if (isProduction && url.port) {
+			return false;
+		}
+		const allowedHostnames = new Set<string>(Constants.PRIMARY_SAAS_DOMAINS);
+		// `APP_DOMAIN_ADDRESS` can be a bare hostname.
+		allowedHostnames.add(
+			URL.canParse(Constants.APP_DOMAIN_ADDRESS)
+				? new URL(Constants.APP_DOMAIN_ADDRESS).hostname
+				: Constants.APP_DOMAIN_ADDRESS,
+		);
+		if (!isProduction) {
+			allowedHostnames.add('localhost');
+			allowedHostnames.add('127.0.0.1');
+		}
+		return allowedHostnames.has(url.hostname);
 	}
 }

@@ -1197,7 +1197,7 @@ test.serial(`${currentTest} unsuspending past 3 members is allowed`, async (t) =
 	t.is(users.filter((user: any) => user.suspended).length, 0);
 });
 
-test.serial(`${currentTest} white-label routes no longer exist (404); the properties stub answers empty`, async (t) => {
+test.serial(`${currentTest} white-label routes no longer exist (404)`, async (t) => {
 	const testData = await createConnectionsAndInviteNewUserInNewGroupWithGroupPermissions(app);
 	const {
 		users: { adminUserToken },
@@ -1220,6 +1220,7 @@ test.serial(`${currentTest} white-label routes no longer exist (404); the proper
 		{ method: 'post', path: `/company/tab-title/${companyId}` },
 		{ method: 'get', path: `/company/tab-title/${companyId}` },
 		{ method: 'delete', path: `/company/tab-title/${companyId}` },
+		{ method: 'get', path: `/company/white-label-properties/${companyId}` },
 	];
 	for (const route of retiredRoutes) {
 		const result = await request(app.getHttpServer())
@@ -1228,12 +1229,4 @@ test.serial(`${currentTest} white-label routes no longer exist (404); the proper
 			.set('Accept', 'application/json');
 		t.is(result.status, 404, `${route.method.toUpperCase()} ${route.path}: ${result.text}`);
 	}
-
-	// TEMPORARY stub for the deployed Angular shell: always empty, never 404.
-	const whiteLabel = await request(app.getHttpServer())
-		.get(`/company/white-label-properties/${companyId}`)
-		.set('Cookie', adminUserToken)
-		.set('Accept', 'application/json');
-	t.is(whiteLabel.status, 200, whiteLabel.text);
-	t.deepEqual(JSON.parse(whiteLabel.text), { logo: null, favicon: null, tab_title: null, subscriptionLevel: null });
 });

@@ -134,7 +134,7 @@ test.serial(`${currentTest} accepts a known user (with a link base) and requests
 		.post('/saas/user/password/reset/request')
 		.set('Authorization', microserviceAuthHeader())
 		.set('Content-Type', 'application/json')
-		.send({ email, companyId, verificationLinkBase: 'https://app.sitenova.com/password-reset' });
+		.send({ email, companyId, verificationLinkBase: 'https://app.sitenova.com/saas/user/password/reset' });
 
 	t.is(result.status, 201);
 	t.pass();
@@ -214,7 +214,7 @@ test.serial(`${currentTest} rejects an inactive user and accepts an activated on
 		.post('/saas/user/email/change/request')
 		.set('Authorization', microserviceAuthHeader())
 		.set('Content-Type', 'application/json')
-		.send({ userId, verificationLinkBase: 'https://app.sitenova.com/email-change' });
+		.send({ userId, verificationLinkBase: 'https://app.sitenova.com/saas/user/email/change' });
 	t.is(activeResult.status, 201);
 	t.pass();
 });
@@ -245,6 +245,33 @@ test.serial(`${currentTest} changes the email and consumes the token`, async (t)
 		.send({ email: `other_${newEmail}` });
 	t.is(secondResult.status, 400);
 	t.pass();
+});
+
+test.serial(`${currentTest} accepts a token only during its lifetime`, async (t) => {
+	for (const { age, status } of [
+		{ age: '2 hours 55 minutes', status: 201 },
+		{ age: '3 hours 5 minutes', status: 400 },
+	]) {
+		const { userId, email } = await registerUser();
+		await activateUser(userId);
+		const rawToken = await mintEmailChangeToken(userId);
+		await app
+			.get<DataSource>(BaseType.DATA_SOURCE)
+			.query(`UPDATE email_change SET "createdAt" = CURRENT_TIMESTAMP - CAST($1 AS interval) WHERE "userId" = $2`, [
+				age,
+				userId,
+			]);
+		const newEmail = `aged_${faker.string.alphanumeric(8)}@example.com`.toLowerCase();
+
+		const result = await request(app.getHttpServer())
+			.post(`/saas/user/email/change/verify/${rawToken}`)
+			.set('Authorization', microserviceAuthHeader())
+			.set('Content-Type', 'application/json')
+			.send({ email: newEmail });
+
+		t.is(result.status, status, age);
+		t.is((await findUser(userId)).email, status === 201 ? newEmail : email);
+	}
 });
 
 test.serial(`${currentTest} rejects an email that is already in use`, async (t) => {
@@ -300,7 +327,7 @@ test.serial(`${currentTest} creates an invitation (token surfaced only under tes
 			inviterId: userId,
 			email: invitedEmail,
 			role: 'USER',
-			inviteLinkBase: `https://app.sitenova.com/invite/${companyId}`,
+			inviteLinkBase: `https://app.sitenova.com/saas/company/invite/${companyId}`,
 		});
 
 	t.is(result.status, 201);

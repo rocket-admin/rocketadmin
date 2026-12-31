@@ -23,7 +23,6 @@ import { QueryUuid } from '../../decorators/query-uuid.decorator.js';
 import { SlugUuid } from '../../decorators/slug-uuid.decorator.js';
 import { Timeout } from '../../decorators/timeout.decorator.js';
 import { UserId } from '../../decorators/user-id.decorator.js';
-import { AmplitudeEventTypeEnum } from '../../enums/amplitude-event-type.enum.js';
 import { InTransactionEnum } from '../../enums/in-transaction.enum.js';
 import { Messages } from '../../exceptions/text/messages.js';
 import { processExceptionMessage } from '../../exceptions/utils/process-exception-message.js';
@@ -35,7 +34,6 @@ import { slackPostMessage } from '../../helpers/slack/slack-post-message.js';
 import { toPrettyErrorsMsg } from '../../helpers/to-pretty-errors-msg.js';
 import { SentryInterceptor } from '../../interceptors/sentry.interceptor.js';
 import { SuccessResponse } from '../../microservices/saas-microservice/data-structures/common-responce.ds.js';
-import { AmplitudeService } from '../amplitude/amplitude.service.js';
 import { FoundGroupResponseDto } from '../group/dto/found-group-response.dto.js';
 import { FindUserDs } from '../user/application/data-structures/find-user.ds.js';
 import { FoundUserDto } from '../user/dto/found-user.dto.js';
@@ -148,7 +146,6 @@ export class ConnectionController {
 		private readonly previewConnectionDiagramUseCase: IPreviewConnectionDiagram,
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private readonly amplitudeService: AmplitudeService,
 	) {}
 
 	@ApiOperation({ summary: 'Get all connections where user have access' })
@@ -172,21 +169,8 @@ export class ConnectionController {
 	})
 	@UseGuards(ConnectionReadGuard)
 	@Get('/connection/users/:connectionId')
-	async findAllUsers(
-		@UserId() userId: string,
-		@SlugUuid('connectionId') connectionId: string,
-	): Promise<Array<FoundUserDto>> {
-		try {
-			return await this.findAllUsersInConnectionUseCase.execute(connectionId, InTransactionEnum.OFF);
-		} finally {
-			const isConnectionTest = await this._dbContext.connectionRepository.isTestConnectionById(connectionId);
-			await this.amplitudeService.formAndSendLogRecord(
-				isConnectionTest
-					? AmplitudeEventTypeEnum.connectionUsersReceivedTest
-					: AmplitudeEventTypeEnum.connectionUsersReceived,
-				userId,
-			);
-		}
+	async findAllUsers(@SlugUuid('connectionId') connectionId: string): Promise<Array<FoundUserDto>> {
+		return await this.findAllUsersInConnectionUseCase.execute(connectionId, InTransactionEnum.OFF);
 	}
 
 	@ApiOperation({ summary: 'Check connection master password' })
@@ -224,24 +208,12 @@ export class ConnectionController {
 		@MasterPassword() masterPwd: string,
 		@UserId() userId: string,
 	): Promise<FoundOneConnectionDs> {
-		let foundConnection: FoundOneConnectionDs | null = null;
-		try {
-			const findOneConnectionInput: FindOneConnectionDs = {
-				connectionId: connectionId,
-				masterPwd: masterPwd,
-				cognitoUserName: userId,
-			};
-			foundConnection = await this.findOneConnectionUseCase.execute(findOneConnectionInput, InTransactionEnum.OFF);
-			return foundConnection;
-		} finally {
-			if (foundConnection?.connection) {
-				const isTest = await this._dbContext.connectionRepository.isTestConnectionById(connectionId);
-				await this.amplitudeService.formAndSendLogRecord(
-					isTest ? AmplitudeEventTypeEnum.connectionReceivedTest : AmplitudeEventTypeEnum.connectionReceived,
-					userId,
-				);
-			}
-		}
+		const findOneConnectionInput: FindOneConnectionDs = {
+			connectionId: connectionId,
+			masterPwd: masterPwd,
+			cognitoUserName: userId,
+		};
+		return await this.findOneConnectionUseCase.execute(findOneConnectionInput, InTransactionEnum.OFF);
 	}
 
 	@ApiOperation({ summary: 'Create new connection' })
@@ -388,14 +360,6 @@ export class ConnectionController {
 			);
 			await slackPostMessage(slackMessage);
 		}
-		await this.amplitudeService.formAndSendLogRecord(
-			isTest ? AmplitudeEventTypeEnum.connectionDeletedTest : AmplitudeEventTypeEnum.connectionDeleted,
-			inputData.cognitoUserName,
-			{
-				reason: reasonData.reason,
-				message: reasonData.message,
-			},
-		);
 		return deleteResult;
 	}
 

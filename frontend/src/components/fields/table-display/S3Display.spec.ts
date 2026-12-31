@@ -8,8 +8,8 @@ import { useTablesStore } from '@/stores/tables';
 import S3Display from './S3Display.vue';
 import { cellText, setupCopy, widget } from './testing';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 const imageWidget = widget(
 	{ bucket: 'my-bucket', access_key_id: 'key-id', access_key: 'key', type: 'image' },

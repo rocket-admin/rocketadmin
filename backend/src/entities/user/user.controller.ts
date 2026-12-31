@@ -12,6 +12,7 @@ import {
 	Query,
 	Req,
 	Res,
+	UseGuards,
 	UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -27,6 +28,7 @@ import { Timeout } from '../../decorators/timeout.decorator.js';
 import { UserId } from '../../decorators/user-id.decorator.js';
 import { InTransactionEnum } from '../../enums/in-transaction.enum.js';
 import { Messages } from '../../exceptions/text/messages.js';
+import { SelfHostedOnlyGuard } from '../../guards/self-hosted-only.guard.js';
 import { isTest } from '../../helpers/app/is-test.js';
 import { Constants } from '../../helpers/constants/constants.js';
 import { slackPostMessage } from '../../helpers/slack/slack-post-message.js';
@@ -283,6 +285,7 @@ export class UserController {
 		type: RegisteredUserDs,
 	})
 	@Throttle({ default: { limit: isTest() ? 200 : 5, ttl: 60000 } })
+	@UseGuards(SelfHostedOnlyGuard)
 	@Post('user/password/reset/verify/:verificationString')
 	async resetUserPassword(
 		@Body() passwordData: PasswordDto,
@@ -303,15 +306,15 @@ export class UserController {
 		type: OperationResultMessageDs,
 	})
 	@Throttle({ default: { limit: isTest() ? 200 : 5, ttl: 60000 } })
+	@UseGuards(SelfHostedOnlyGuard)
 	@Post('user/password/reset/request/')
 	async askResetUserPassword(@Body() emailData: RequestRestUserPasswordDto): Promise<OperationResultMessageDs> {
-		// Fields are copied explicitly. `suppressEmail` (plan 15 Phase 2) is bridge-only, and the global
-		// ValidationPipe does not strip unknown body properties. Never forward the raw body here.
+		// This route is public, and only a self-hosted instance has it. `suppressEmail` and `verificationLinkBase` are only for the `/saas/*`
+		// bridge. The global ValidationPipe keeps unknown body properties, so copy each field by name.
 		return await this.requestResetUserPasswordUseCase.execute(
 			{
 				email: emailData.email,
 				companyId: emailData.companyId,
-				verificationLinkBase: emailData.verificationLinkBase,
 			},
 			InTransactionEnum.ON,
 		);

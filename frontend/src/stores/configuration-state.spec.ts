@@ -4,8 +4,8 @@ import { jsonResponse, mockFetch } from '@/__tests__/mock-fetch';
 import { useNotificationsStore } from '@/stores/notifications';
 import { type ConfigProgress, DRAIN_INTERVAL_MS, useConfigurationStateStore } from './configuration-state';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 /** A streamed response whose lines are released by calling `push`, then `end`. */
 function controlledStream() {

@@ -1,6 +1,50 @@
 import type { Event } from '@sentry/vue';
-import { describe, expect, it } from 'vitest';
-import { toAngularRoutePath, toAngularSentryEvent } from './monitoring';
+import posthog from 'posthog-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRouter, createWebHistory } from 'vue-router';
+import { startPosthogOutsideTokenPages, toAngularRoutePath, toAngularSentryEvent } from './monitoring';
+
+describe('startPosthogOutsideTokenPages', () => {
+	const init = vi.spyOn(posthog, 'init');
+	const urlsAtStart: string[] = [];
+	const makeRouter = () =>
+		createRouter({ history: createWebHistory(), routes: [{ path: '/:path(.*)*', component: {} }] });
+
+	beforeEach(() => {
+		urlsAtStart.length = 0;
+		init.mockReset().mockImplementation(() => {
+			urlsAtStart.push(location.pathname);
+			return posthog;
+		});
+	});
+
+	afterEach(() => history.replaceState(null, '', '/'));
+
+	it('starts at once on a page without a token', () => {
+		history.replaceState(null, '', '/login');
+		startPosthogOutsideTokenPages(makeRouter());
+		expect(urlsAtStart).toEqual(['/login']);
+	});
+
+	it('waits on a token page, then starts one time on the next page', async () => {
+		history.replaceState(null, '', '/company/c-1/verify/SECRET');
+		const router = makeRouter();
+		startPosthogOutsideTokenPages(router);
+		await router.push('/company/c-1/verify/SECRET');
+		expect(init).not.toHaveBeenCalled();
+
+		await router.push('/connections-list');
+		await router.push('/company');
+		expect(urlsAtStart).toEqual(['/connections-list']);
+	});
+
+	it('redacts the URLs in recordings', () => {
+		startPosthogOutsideTokenPages(makeRouter());
+		const mask = init.mock.calls[0]?.[1]?.session_recording?.maskCapturedNetworkRequestFn;
+		const request = { name: 'https://rocket.sitenova.com/api/user/email/verify/SECRET' };
+		expect(mask?.(request as never)?.name).toBe('https://rocket.sitenova.com/api/user/email/verify/[redacted]');
+	});
+});
 
 describe('toAngularRoutePath', () => {
 	it('uses the Angular param names', () => {

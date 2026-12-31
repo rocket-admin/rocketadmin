@@ -17,8 +17,7 @@ import TableFiltersDialog, {
 } from './TableFiltersDialog.vue';
 
 vi.mock('@/lib/cedar-wasm', () => ({ loadCedarWasm: () => new Promise(() => {}) }));
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 const fakeFirstName = mockStructure({
@@ -134,7 +133,7 @@ describe('TableFiltersDialog', () => {
 			filters: { bool: undefined },
 			comparators: { bool: 'eq' },
 		});
-		expect(analytics.trackEvent).toHaveBeenCalledWith('Filters: filter is clicked');
+		expect(analytics.capture).toHaveBeenCalledWith('Filters: filter is clicked');
 	});
 
 	it('starts from the URL filters', async () => {
@@ -213,7 +212,7 @@ describe('TableFiltersDialog', () => {
 		await button(wrapper, 'Cancel').trigger('click');
 
 		await expect(ref.afterClosed()).resolves.toBeUndefined();
-		expect(analytics.trackEvent).toHaveBeenCalledWith('Filters: cancel is clicked');
+		expect(analytics.capture).toHaveBeenCalledWith('Filters: cancel is clicked');
 	});
 
 	it('links to the table settings', async () => {

@@ -21,7 +21,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router';
 import PlaceholderSavedFilters from '@/components/skeletons/PlaceholderSavedFilters.vue';
 import { UiButton, UiChip, UiIcon, UiIconButton, UiMenu, UiMenuItem, UiSelect } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialog } from '@/composables/useDialog';
 import { onTableEvent } from '@/lib/table-events';
 import { tablePagePath } from '@/lib/table-url';
@@ -229,7 +228,6 @@ function handleOpenSavedFiltersDialog(filtersSet: SavedFilterSet | null = null) 
 
 function openCreateDialog(action: string) {
 	handleOpenSavedFiltersDialog();
-	trackEvent(action);
 	posthog.capture(action);
 }
 

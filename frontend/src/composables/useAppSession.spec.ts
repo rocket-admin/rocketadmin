@@ -125,13 +125,13 @@ describe('useAppSession', () => {
 		scope.stop();
 	});
 
-	it('logs out with the user email, and as expired after account deletion', async () => {
+	it('logs out, and as expired after account deletion', async () => {
 		auth.isAuthenticated = true;
 		const { session, scope } = startSession();
 		await flushPromises();
 
 		await session.logOut();
-		expect(auth.logOut).toHaveBeenCalledWith(false, 'ada@example.com');
+		expect(auth.logOut).toHaveBeenCalledWith();
 
 		deletedListener?.();
 		expect(auth.logOut).toHaveBeenLastCalledWith(true);

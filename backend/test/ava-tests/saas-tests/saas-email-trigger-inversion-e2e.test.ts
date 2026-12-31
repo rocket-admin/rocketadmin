@@ -391,19 +391,3 @@ test.serial(`${currentTest} without the flag returns no payload (backward compat
 	t.false('emailPayload' in ro);
 	t.pass();
 });
-
-currentTest = 'public routes never honor suppressEmail';
-
-test.serial(`${currentTest} POST /user/password/reset/request/ ignores a smuggled flag`, async (t) => {
-	const { email, companyId } = await registerUser();
-
-	// The public (non-bridge) route must never return a raw token, whatever the body says.
-	const result = await request(app.getHttpServer())
-		.post('/user/password/reset/request/')
-		.set('Content-Type', 'application/json')
-		.send({ email, companyId, suppressEmail: true });
-
-	t.is(result.status, 201);
-	t.false('emailPayload' in JSON.parse(result.text));
-	t.pass();
-});

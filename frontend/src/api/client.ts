@@ -88,7 +88,6 @@ export function connectionIdFromPath(pathname: string): string | null {
 /** Port of TokenInterceptor.normalizeURL. */
 export function normalizeUrl(url: string): string {
 	if (url.startsWith('/assets')) return url;
-	if (url.startsWith('/saas')) return `${environment.saasURL}${url}`;
 	if (url.startsWith('http://') || url.startsWith('https://')) return url;
 	return `${environment.apiRoot || getConfig().baseURL}${url}`;
 }
@@ -112,7 +111,7 @@ export function buildUrl(url: string, params?: QueryParams): string {
 /** Credentials and the GCLID/masterpwd headers only go to our own API, never to S3 or third parties. */
 export function isApiRequest(fullUrl: string): boolean {
 	const origin = new URL(fullUrl, location.origin).origin;
-	return origin === location.origin || origin === 'https://app.rocketadmin.com';
+	return origin === location.origin || origin === 'https://rocket.sitenova.com';
 }
 
 function readCookie(name: string): string | null {

@@ -33,7 +33,7 @@ watch(
 
 function onToggle(checked: boolean) {
 	isMasterKeyTurnedOn.value = checked;
-	trackConnectionEvent('Connection creds: client-side encryption is switched', { enable: checked }, undefined);
+	trackConnectionEvent('Connection creds: client-side encryption is switched', { enable: checked });
 	if (checked) {
 		key.value = generateMasterKey();
 		emit('masterKeyChange', key.value);

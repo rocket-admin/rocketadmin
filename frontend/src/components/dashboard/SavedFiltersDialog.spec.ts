@@ -13,8 +13,7 @@ import type { SavedFilterSet } from './SavedFiltersDialog.helpers';
 import SavedFiltersDialog, { type SavedFiltersDialogData } from './SavedFiltersDialog.vue';
 
 vi.mock('@/lib/cedar-wasm', () => ({ loadCedarWasm: () => new Promise(() => {}) }));
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 const saved: SavedFilter = { id: 'new', name: 'Test Filter', filters: {} };
@@ -117,7 +116,7 @@ describe('SavedFiltersDialog', () => {
 			dynamic_column: { column_name: 'test_field', comparator: 'eq' },
 		});
 		await expect(ref.afterClosed()).resolves.toBe(true);
-		expect(analytics.trackEvent).toHaveBeenCalledWith('Saved filters: saved filter is created successfully');
+		expect(analytics.capture).toHaveBeenCalledWith('Saved filters: saved filter is created successfully');
 	});
 
 	it('keeps the other columns in filters', async () => {
@@ -215,7 +214,7 @@ describe('SavedFiltersDialog', () => {
 		await save(wrapper);
 
 		expect(wrapper.find('form').exists()).toBe(true);
-		expect(analytics.trackEvent).not.toHaveBeenCalled();
+		expect(analytics.capture).not.toHaveBeenCalled();
 	});
 
 	it('removes an existing filter', async () => {

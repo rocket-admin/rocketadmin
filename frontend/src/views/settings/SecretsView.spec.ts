@@ -16,10 +16,9 @@ const store = vi.hoisted(() => ({
 	loading: false,
 	fetchSecrets: vi.fn(),
 }));
-const trackEvent = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/secrets', () => ({ useSecretsStore: () => storeState }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent }));
-vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
+vi.mock('posthog-js', () => ({ default: { capture } }));
 
 const storeState = reactive(store);
 
@@ -158,7 +157,7 @@ describe('SecretsView', () => {
 			await mountPage();
 			await byTestId('create-secret-button').trigger('click');
 			expect(lastDialog()?.component).toBe(CreateSecretDialog);
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: create secret dialog opened');
+			expect(capture).toHaveBeenCalledWith('Secrets: create secret dialog opened');
 		});
 
 		it('opens the edit dialog with the secret', async () => {
@@ -166,7 +165,7 @@ describe('SecretsView', () => {
 			await byTestId('secret-edit-0-menu-item').trigger('click');
 			expect(lastDialog()?.component).toBe(EditSecretDialog);
 			expect(lastDialog()?.data).toEqual({ secret });
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: edit secret dialog opened');
+			expect(capture).toHaveBeenCalledWith('Secrets: edit secret dialog opened');
 		});
 
 		it('does not offer editing an expired secret', async () => {
@@ -182,7 +181,7 @@ describe('SecretsView', () => {
 			await byTestId('secret-audit-0-menu-item').trigger('click');
 			expect(lastDialog()?.component).toBe(SecretAuditLogDialog);
 			expect(lastDialog()?.data).toEqual({ secret });
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: audit log dialog opened');
+			expect(capture).toHaveBeenCalledWith('Secrets: audit log dialog opened');
 		});
 
 		it('opens the delete dialog with the secret', async () => {
@@ -190,7 +189,7 @@ describe('SecretsView', () => {
 			await byTestId('secret-delete-0-menu-item').trigger('click');
 			expect(lastDialog()?.component).toBe(DeleteSecretDialog);
 			expect(lastDialog()?.data).toEqual({ secret });
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: delete secret dialog opened');
+			expect(capture).toHaveBeenCalledWith('Secrets: delete secret dialog opened');
 		});
 	});
 

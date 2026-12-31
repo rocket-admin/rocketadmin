@@ -6,7 +6,6 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { UiBadge, UiIcon, UiIconButton, UiMenu, UiMenuItem } from '@/components/ui';
-import { environment } from '@/environment';
 import { useConnectionsStore } from '@/stores/connections';
 import { useUiSettingsStore } from '@/stores/ui-settings';
 import { useUserStore } from '@/stores/user';
@@ -27,7 +26,6 @@ const connections = useConnectionsStore();
 const user = useUserStore();
 const uiSettings = useUiSettingsStore();
 
-const accountLinks = ACCOUNT_LINKS.filter((link) => !link.saasOnly || environment.saas);
 const email = computed(() => user.currentUser?.email ?? '');
 const emailUnverified = computed(() => user.currentUser !== null && !user.currentUser.isActive);
 const isTestConnection = computed(() => connections.currentConnection?.isTestConnection ?? false);
@@ -107,7 +105,7 @@ const logoUrl = computed(() => (uiSettings.isDarkMode ? LOGO_DARK_URL : LOGO_URL
 					</template>
 					Account
 				</UiMenuItem>
-				<UiMenuItem v-for="link in accountLinks" :key="link.to" :to="link.to" :icon="link.icon" :data-testid="link.testId">
+				<UiMenuItem v-for="link in ACCOUNT_LINKS" :key="link.to" :to="link.to" :icon="link.icon" :data-testid="link.testId">
 					{{ link.label }}
 				</UiMenuItem>
 				<UiMenuItem :href="HELP_CENTER_URL" target="_blank" icon="help">Help center</UiMenuItem>

@@ -6,8 +6,7 @@ import { useDialog } from '@/composables/useDialog';
 import { useTablesStore } from '@/stores/tables';
 import TableExportDialog, { type TableExportDialogData } from './TableExportDialog.vue';
 
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 const download = vi.hoisted(() => vi.fn());
 vi.mock('./TableExportDialog.helpers', () => ({ downloadCsv: download }));
@@ -55,7 +54,6 @@ describe('TableExportDialog', () => {
 		expect(exportCsv).toHaveBeenCalledWith({ ...data, chunkSize: 100000 });
 		expect(download).toHaveBeenCalledWith('id\n1');
 		await expect(ref.afterClosed()).resolves.toBeUndefined();
-		expect(analytics.trackEvent).toHaveBeenCalledWith('Dashboard: db export is successful');
 		expect(analytics.capture).toHaveBeenCalledWith('Dashboard: db export is successful');
 		wrapper.unmount();
 	});

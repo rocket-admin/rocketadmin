@@ -4,7 +4,6 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { UiBadge, UiDrawer, UiIcon } from '@/components/ui';
-import { environment } from '@/environment';
 import { useConnectionsStore } from '@/stores/connections';
 import { useUserStore } from '@/stores/user';
 import { ACCOUNT_LINKS, CONNECTION_TAB_CAPTIONS, connectionTabPath, HELP_CENTER_URL } from './navigation';
@@ -16,7 +15,6 @@ const emit = defineEmits<{ 'update:open': [boolean]; 'log-out': []; 'support-cha
 const connections = useConnectionsStore();
 const user = useUserStore();
 
-const accountLinks = ACCOUNT_LINKS.filter((link) => !link.saasOnly || environment.saas);
 const email = computed(() => user.currentUser?.email ?? '');
 const emailUnverified = computed(() => user.currentUser !== null && !user.currentUser.isActive);
 
@@ -78,7 +76,7 @@ function choose(event: 'log-out' | 'support-chat') {
 						</span>
 					</RouterLink>
 				</li>
-				<li v-for="link in accountLinks" :key="link.to">
+				<li v-for="link in ACCOUNT_LINKS" :key="link.to">
 					<RouterLink
 						:to="link.to"
 						class="app-nav__link"

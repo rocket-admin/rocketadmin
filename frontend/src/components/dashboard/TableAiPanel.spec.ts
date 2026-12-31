@@ -13,8 +13,7 @@ import TableAiPanel from './TableAiPanel.vue';
 
 vi.mock('@/lib/cedar-wasm', () => ({ loadCedarWasm: () => new Promise(() => {}) }));
 vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), run: vi.fn(() => Promise.resolve()) } }));
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 async function* mockStream(...chunks: AiStreamChunk[]): AsyncGenerator<AiStreamChunk> {
@@ -80,7 +79,7 @@ describe('TableAiPanel', () => {
 			{ type: 'user-message', text: 'How many users?' },
 			{ type: 'ai-message', text: 'AI response' },
 		]);
-		expect(analytics.trackEvent).toHaveBeenCalledWith('AI panel: thread created successfully', undefined);
+		expect(analytics.capture).toHaveBeenCalledWith('AI panel: thread created successfully');
 	});
 
 	it('continues the thread with the next questions, on Enter', async () => {
@@ -152,7 +151,7 @@ describe('TableAiPanel', () => {
 		await ask(wrapper, 'Q');
 
 		expect(messages(wrapper)[1]).toEqual({ type: 'ai-error-message', text: 'Error message' });
-		expect(analytics.trackEvent).toHaveBeenCalledWith('AI panel: thread creation returned an error', undefined);
+		expect(analytics.capture).toHaveBeenCalledWith('AI panel: thread creation returned an error');
 	});
 
 	it('adds nothing for a request error the client already reported', async () => {
@@ -190,7 +189,7 @@ describe('TableAiPanel', () => {
 			'Summarize table - structure and content overview',
 			expect.any(AbortSignal),
 		);
-		expect(analytics.trackEvent).toHaveBeenCalledWith('AI panel: suggestion chip clicked', {
+		expect(analytics.capture).toHaveBeenCalledWith('AI panel: suggestion chip clicked', {
 			suggestionTitle: 'Summarize table',
 		});
 	});
@@ -231,8 +230,8 @@ describe('TableAiPanel', () => {
 		wrapper.unmount();
 
 		expect(signal?.aborted).toBe(true);
-		expect(analytics.trackEvent).toHaveBeenCalledWith('AI panel: request cancelled', undefined);
-		expect(analytics.trackEvent).toHaveBeenCalledWith('AI panel: destroyed', { messagesLength: 2 });
+		expect(analytics.capture).toHaveBeenCalledWith('AI panel: request cancelled');
+		expect(analytics.capture).toHaveBeenCalledWith('AI panel: destroyed', { messagesLength: 2 });
 	});
 
 	it('sizes the textarea for the window height', () => {

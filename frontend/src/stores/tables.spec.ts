@@ -8,11 +8,10 @@ import { AlertType } from '@/models/alert';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useTablesStore } from './tables';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
-const analytics = vi.hoisted(() => ({ trackEvent: vi.fn(), capture: vi.fn() }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: analytics.trackEvent }));
+const analytics = vi.hoisted(() => ({ capture: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: analytics.capture } }));
 
 const tableParams = { connectionID: '12345678', tableName: 'users_table', requstedPage: 1, chunkSize: 30 };
@@ -249,7 +248,6 @@ describe('tables store', () => {
 				useTablesStore().exportTableCSV({ connectionID: '1', tableName: 't', chunkSize: 10 }),
 			).rejects.toThrow();
 			expect(showErrorSnackbar).toHaveBeenCalledWith(fakeError.message);
-			expect(analytics.trackEvent).toHaveBeenCalledWith('Dashboard: db export failed');
 			expect(analytics.capture).toHaveBeenCalledWith('Dashboard: db export failed');
 		});
 

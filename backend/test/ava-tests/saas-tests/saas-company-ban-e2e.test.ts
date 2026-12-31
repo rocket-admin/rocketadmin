@@ -295,7 +295,7 @@ test.serial('a banned company gets no new member from an earlier invitation', as
 			inviterId: userId,
 			email: invitedEmail,
 			role: 'USER',
-			inviteLinkBase: `https://app.sitenova.com/invite/${companyId}`,
+			inviteLinkBase: `https://app.sitenova.com/saas/company/invite/${companyId}`,
 		});
 	t.is(invitation.status, 201);
 	const { verificationString } = JSON.parse(invitation.text);
@@ -334,7 +334,7 @@ test.serial('a ban that arrives during an invitation acceptance still stamps the
 			inviterId: userId,
 			email: invitedEmail,
 			role: 'USER',
-			inviteLinkBase: `https://app.sitenova.com/invite/${companyId}`,
+			inviteLinkBase: `https://app.sitenova.com/saas/company/invite/${companyId}`,
 		});
 	t.is(invitation.status, 201);
 	const { verificationString } = JSON.parse(invitation.text);

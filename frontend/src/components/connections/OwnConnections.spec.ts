@@ -16,7 +16,6 @@ const uiSettings = vi.hoisted(() => ({
 const company = vi.hoisted(() => ({ fetchCompanyMembers: vi.fn() }));
 vi.mock('@/stores/ui-settings', () => ({ useUiSettingsStore: () => uiSettings }));
 vi.mock('@/stores/company', () => ({ useCompanyStore: () => company }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent: vi.fn() }));
 vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
 
 const admin = { id: 'u1', role: CompanyMemberRole.CAO, company: { id: 'company-1' } } as User;

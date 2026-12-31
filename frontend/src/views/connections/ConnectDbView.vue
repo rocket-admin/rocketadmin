@@ -125,7 +125,6 @@ watch(
 onMounted(() => {
 	if (!connectionID.value) {
 		user.sendUserAction('CONNECTION_CREATION_NOT_FINISHED');
-		if (isSaas) (window as Window & { fbq?: (...args: unknown[]) => void }).fbq?.('trackCustom', 'Add_connection');
 	}
 });
 

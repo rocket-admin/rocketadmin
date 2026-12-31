@@ -10,7 +10,6 @@ import posthog from 'posthog-js';
 import { ref } from 'vue';
 import AppDialogForm from '@/components/dialog/AppDialogForm.vue';
 import { UiButton } from '@/components/ui';
-import { trackEvent } from '@/composables/useAnalytics';
 import { useDialogRef } from '@/composables/useDialog';
 import { useTablesStore } from '@/stores/tables';
 
@@ -43,7 +42,6 @@ async function importCSV() {
 	try {
 		await tables.importTableCSV(props.data.connectionID, props.data.tableName, file.value);
 		dialogRef.close();
-		trackEvent('Dashboard: db import is successful');
 		posthog.capture('Dashboard: db import is successful');
 	} catch {
 		// Reported by the store.

@@ -117,7 +117,7 @@ async function createSettings() {
 	try {
 		await connections.createConnectionSettings(connectionID.value, connectionSettings.value);
 		getSettings();
-		trackConnectionEvent('Connection settings: settings is created successfully', changed, undefined);
+		trackConnectionEvent('Connection settings: settings is created successfully', changed);
 	} catch {
 		// The store has shown the error.
 	} finally {
@@ -131,7 +131,7 @@ async function updateSettings() {
 	try {
 		await connections.updateConnectionSettings(connectionID.value, connectionSettings.value);
 		getSettings();
-		trackConnectionEvent('Connection settings: settings is updated successfully', changed, undefined);
+		trackConnectionEvent('Connection settings: settings is updated successfully', changed);
 	} catch {
 		// The store has shown the error.
 	} finally {
@@ -167,7 +167,7 @@ function onDefaultTable(value: string | string[] | null) {
 
 function onAudit(value: boolean) {
 	edited('tables_audit', value);
-	trackConnectionEvent('Connection settings: log recording is toggled', { enable: value }, undefined);
+	trackConnectionEvent('Connection settings: log recording is toggled', { enable: value });
 }
 
 function toServerError(error: unknown): PageError {

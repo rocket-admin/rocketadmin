@@ -13,14 +13,12 @@ const connections = vi.hoisted(() => ({
 }));
 const tables = vi.hoisted(() => ({ fetchTables: vi.fn() }));
 const users = vi.hoisted(() => ({ fetchConnectionUsers: vi.fn() }));
-const trackEvent = vi.hoisted(() => vi.fn());
 const capture = vi.hoisted(() => vi.fn());
 const environment = vi.hoisted(() => ({ saas: false }));
 
 vi.mock('@/stores/connections', () => ({ useConnectionsStore: () => reactive(connections) }));
 vi.mock('@/stores/tables', () => ({ useTablesStore: () => tables }));
 vi.mock('@/stores/users', () => ({ useUsersStore: () => users }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent }));
 vi.mock('posthog-js', () => ({ default: { capture } }));
 vi.mock('@/environment', () => ({ environment }));
 
@@ -158,7 +156,6 @@ describe('AuditView', () => {
 		const page = await mountPage();
 
 		await page.find('[data-testid="audit-table-select"]').trigger('click');
-		expect(trackEvent).toHaveBeenCalledWith('Audit: table is selected');
 		expect(capture).toHaveBeenCalledWith('Audit: table is selected');
 
 		await page.find('[data-testid="audit-table-select"]').setValue('2');
@@ -183,7 +180,7 @@ describe('AuditView', () => {
 		await details?.trigger('click');
 		await flushPromises();
 
-		expect(trackEvent).toHaveBeenCalledWith('Audit: view changes is clicked');
+		expect(capture).toHaveBeenCalledWith('Audit: view changes is clicked');
 		expect(page.find('h2').text()).toBe('Log details');
 		expect(page.find('[data-block="comparison-details"]').exists()).toBe(true);
 	});

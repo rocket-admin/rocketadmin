@@ -47,10 +47,6 @@ import { FoundCompanyNameDs } from './application/data-structures/found-company-
 import { InvitedUserInCompanyAndConnectionGroupDs } from './application/data-structures/invited-user-in-company-and-connection-group.ds.js';
 import { ToggleTestConnectionDisplayModeDs } from './application/data-structures/toggle-test-connections-display-mode.ds.js';
 import { UpdateUsers2faStatusInCompanyDs } from './application/data-structures/update-users-2fa-status-in-company.ds.js';
-import {
-	EMPTY_WHITE_LABEL_PROPERTIES,
-	FoundCompanyWhiteLabelPropertiesRO,
-} from './application/dto/found-company-white-label-properties.ro.js';
 import { InviteUserInCompanyAndConnectionGroupDto } from './application/dto/invite-user-in-company-and-connection-group.dto.js';
 import { RevokeInvitationRequestDto } from './application/dto/revoke-invitation-request.dto.js';
 import { SuspendUsersInCompanyDto } from './application/dto/suspend-users-in-company.dto.js';
@@ -462,20 +458,5 @@ export class CompanyInfoController {
 		@Body() { usersEmails }: SuspendUsersInCompanyDto,
 	): Promise<SuccessResponse> {
 		return await this.unSuspendUsersInCompanyUseCase.execute({ companyInfoId, usersEmails }, InTransactionEnum.ON);
-	}
-
-	// TEMPORARY (plan 46): white label is retired. The deployed Angular shell still requests this on
-	// every load. So answer with empty properties (default logo / favicon / title) instead of a 404.
-	// Remove once the frontend stops calling it. No use case, no database access.
-	@ApiOperation({ summary: '[temporary] Company white label properties — always empty (white label retired)' })
-	@ApiResponse({
-		status: 200,
-		description: 'Empty white label properties.',
-		type: FoundCompanyWhiteLabelPropertiesRO,
-	})
-	@UseGuards(CompanyUserGuard)
-	@Get('/white-label-properties/:companyId')
-	getCompanyWhiteLabelProperties(@SlugUuid('companyId') _companyId: string): FoundCompanyWhiteLabelPropertiesRO {
-		return { ...EMPTY_WHITE_LABEL_PROPERTIES };
 	}
 }

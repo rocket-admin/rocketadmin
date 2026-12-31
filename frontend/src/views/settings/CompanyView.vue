@@ -2,12 +2,8 @@
 // Port of frontend/src/app/components/company (/company): the company name, and the members table
 // with pending invitations: roles, suspension, connection access, invite / delete / revoke.
 //
-// The store keeps company, members and custom domain as state. It refreshes what each mutation
-// changed (Angular refetched on `company.cast` events), so this page renders from the store.
-//
-// The custom domain is fetched on load like Angular did. But Angular's template renders no domain
-// section any more (its handlers are unused), so there is none here either. DeleteDomainDialog is
-// ported for parity.
+// The store keeps the company and its members as state. It refreshes what each mutation changed.
+// So this page renders from the store.
 import { orderBy } from 'lodash-es';
 import { computed, onMounted, ref, watch } from 'vue';
 import { trackAuthEvent } from '@/components/auth/analytics';
@@ -24,7 +20,6 @@ import PlaceholderCompany from '@/components/skeletons/PlaceholderCompany.vue';
 import PlaceholderTableData from '@/components/skeletons/PlaceholderTableData.vue';
 import { type TableColumn, UiButton, UiField, UiIcon, UiInput, UiSwitch, UiTable, vTooltip } from '@/components/ui';
 import { useDialog } from '@/composables/useDialog';
-import { environment } from '@/environment';
 import {
 	type CompanyMember,
 	type CompanyMemberInvitation,
@@ -58,7 +53,6 @@ const AUTH_PROVIDER_ICONS: Record<string, string> = {
 const companyStore = useCompanyStore();
 const userStore = useUserStore();
 const dialog = useDialog();
-const isSaas = environment.saas;
 
 const companyName = ref('');
 const nameDirty = ref(false);
@@ -125,7 +119,6 @@ onMounted(async () => {
 		const fresh = await companyStore.fetchCompany();
 		await companyStore.fetchCompanyMembers(fresh.id);
 		loaded.value = true;
-		if (!(companyStore.isCustomDomain() && isSaas)) companyStore.getCustomDomain(fresh.id).catch(() => {});
 	} catch {
 		// The store has shown the error.
 	}

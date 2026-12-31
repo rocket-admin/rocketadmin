@@ -40,7 +40,6 @@ export function buildRoutes(params: RouterParams = {}): RouteRecordRaw[] {
 		'/user-settings',
 		'/company',
 		'/secrets',
-		'/zapier',
 		'/login',
 		params.initialPath ?? '/',
 		...(params.extraPaths ?? []),

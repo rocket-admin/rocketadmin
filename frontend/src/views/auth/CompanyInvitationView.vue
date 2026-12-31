@@ -55,8 +55,9 @@ async function acceptInvitation() {
 	submitting.value = true;
 	try {
 		await auth.acceptCompanyInvitation(token.value, password.value, userName.value);
+		// PostHog starts after this page (see `lib/monitoring.ts`), so navigate before the event.
+		await router.push('/connections-list');
 		trackAuthEvent('Company invitation: invitation is accepted successfully');
-		router.push('/connections-list');
 	} catch {
 		// The store has shown the error.
 	} finally {

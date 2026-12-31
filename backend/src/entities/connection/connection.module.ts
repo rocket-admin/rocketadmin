@@ -5,7 +5,6 @@ import { AuthWithApiMiddleware } from '../../authorization/auth-with-api.middlew
 import { GlobalDatabaseContext } from '../../common/application/global-database-context.js';
 import { BaseType, UseCaseType } from '../../common/data-injection.tokens.js';
 import { AgentModule } from '../agent/agent.module.js';
-import { AmplitudeModule } from '../amplitude/amplitude.module.js';
 import { ConnectionPropertiesEntity } from '../connection-properties/connection-properties.entity.js';
 import { CustomFieldsEntity } from '../custom-field/custom-fields.entity.js';
 import { GroupEntity } from '../group/group.entity.js';
@@ -54,7 +53,6 @@ import { ValidateConnectionTokenUseCase } from './use-cases/validate-connection-
 		]),
 		UserModule,
 		AgentModule,
-		AmplitudeModule,
 	],
 	providers: [
 		{

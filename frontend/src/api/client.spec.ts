@@ -14,8 +14,8 @@ import {
 	setConnectionIdProvider,
 } from './client';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: 'https://saas.example.com' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -53,9 +53,8 @@ describe('api client', () => {
 	});
 
 	describe('urls', () => {
-		it('prefixes API paths with the base URL and /saas paths with the SaaS URL', () => {
+		it('prefixes API paths with the base URL', () => {
 			expect(normalizeUrl('/connections')).toBe('/api/connections');
-			expect(normalizeUrl('/saas/user/google/login')).toBe('https://saas.example.com/saas/user/google/login');
 			expect(normalizeUrl('https://s3.amazonaws.com/x')).toBe('https://s3.amazonaws.com/x');
 			expect(normalizeUrl('/assets/config.json')).toBe('/assets/config.json');
 		});
@@ -74,7 +73,7 @@ describe('api client', () => {
 
 		it('treats only our own origins as API requests', () => {
 			expect(isApiRequest('/api/x')).toBe(true);
-			expect(isApiRequest('https://app.rocketadmin.com/api/x')).toBe(true);
+			expect(isApiRequest('https://rocket.sitenova.com/api/x')).toBe(true);
 			expect(isApiRequest('https://bucket.s3.amazonaws.com/x')).toBe(false);
 		});
 	});

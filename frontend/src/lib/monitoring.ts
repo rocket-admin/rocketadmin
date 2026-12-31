@@ -2,19 +2,17 @@
 // posthog.service.ts:
 // - Sentry: SaaS builds only.
 // - PostHog: SaaS production builds only.
-// - Amplitude: every build, page views on each navigation (Angulartics2Amplitude.startTracking).
 
 import type { Event } from '@sentry/vue';
 import * as Sentry from '@sentry/vue';
-import amplitude from 'amplitude-js';
 import posthog from 'posthog-js';
 import type { App } from 'vue';
 import type { Router } from 'vue-router';
 import { environment } from '@/environment';
+import { hasToken, redactPosthogEvent, redactTokens } from './analytics-redaction';
 
 const SENTRY_DSN = 'https://4d774c4c2c8a8f733cb4d43599cc0dc6@o4506084700389376.ingest.sentry.io/4506084702486528';
 const POSTHOG_KEY = 'phc_VPnWHIMj9UjhRLPr7shATjgL0J4KrWWOHkK3JwZbnkw';
-const AMPLITUDE_KEY = '9afd282be91f94da735c11418d5ff4f5';
 
 export function initMonitoring(app: App, router: Router): void {
 	if (environment.saas) {
@@ -23,7 +21,7 @@ export function initMonitoring(app: App, router: Router): void {
 			dsn: SENTRY_DSN,
 			// Named by route template, like the Angular app, rather than by Vue route name.
 			integrations: [Sentry.browserTracingIntegration({ router, routeLabel: 'path' })],
-			tracePropagationTargets: ['localhost', /^https:\/\/app\.rocketadmin\.com\/api/],
+			tracePropagationTargets: ['localhost', /^https:\/\/rocket\.sitenova\.com\/api/],
 			tracesSampleRate: 1.0,
 			replaysSessionSampleRate: 0.1,
 			replaysOnErrorSampleRate: 1.0,
@@ -33,14 +31,34 @@ export function initMonitoring(app: App, router: Router): void {
 	}
 
 	if (environment.saas && environment.production) {
-		posthog.init(POSTHOG_KEY, { api_host: 'https://us.i.posthog.com', defaults: '2025-11-30' });
+		startPosthogOutsideTokenPages(router);
 	}
+}
 
-	// Some third-party snippets in index.saas.html expect the global.
-	(window as unknown as { amplitude: typeof amplitude }).amplitude = amplitude;
-	amplitude.getInstance().init(AMPLITUDE_KEY);
-	router.afterEach((to) => {
-		amplitude.getInstance().logEvent('Pageview', { url: to.fullPath });
+/**
+ * PostHog stores the URL of the first page and also sends it outside `before_send`, in the feature flag
+ * request. So on a page with a token in the URL, PostHog starts only after the visitor goes to another
+ * page. The hooks cover a later return to such a page, and the API calls that the recorder reads back.
+ */
+export function startPosthogOutsideTokenPages(router: Router): void {
+	const start = () => {
+		posthog.init(POSTHOG_KEY, {
+			api_host: 'https://us.i.posthog.com',
+			defaults: '2025-11-30',
+			before_send: redactPosthogEvent,
+			session_recording: {
+				maskCapturedNetworkRequestFn: (request) => ({ ...request, name: request.name && redactTokens(request.name) }),
+			},
+		});
+	};
+	if (!hasToken(location.pathname)) {
+		start();
+		return;
+	}
+	const stopWaiting = router.afterEach((to) => {
+		if (hasToken(to.path)) return;
+		stopWaiting();
+		start();
 	});
 }
 

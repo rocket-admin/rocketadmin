@@ -1,6 +1,7 @@
 // Every route of frontend/src/app/app-routing.module.ts, with the same paths, so bookmarks and
 // emailed links keep working.
 import type { RouteComponent, RouteRecordRaw } from 'vue-router';
+import { environment } from '@/environment';
 
 type LazyView = () => Promise<RouteComponent | { default: RouteComponent }>;
 
@@ -30,7 +31,6 @@ const views: Record<string, LazyView> = {
 	'user-settings': () => import('@/views/settings/UserSettingsView.vue'),
 	'api-keys': () => import('@/views/settings/ApiKeysView.vue'),
 	secrets: () => import('@/views/settings/SecretsView.vue'),
-	zapier: () => import('@/views/settings/ZapierView.vue'),
 	audit: () => import('@/views/audit/AuditView.vue'),
 	panels: () => import('@/views/charts/ChartsListView.vue'),
 	'panel-new': () => import('@/views/charts/ChartEditView.vue'),
@@ -52,14 +52,21 @@ function page(path: string, name: string, meta: RouteRecordRaw['meta'] = {}): Ro
 
 const auth = { requiresAuth: true };
 
+// Only a self-hosted instance has password recovery. In the SaaS mode the backend answers 404.
+const passwordRecoveryRoutes: RouteRecordRaw[] = environment.saas
+	? []
+	: [
+			page('/forget-password', 'forget-password', { title: 'Request password | Rocketadmin' }),
+			page('/external/user/password/reset/verify/:verificationToken', 'password-reset', {
+				title: 'Reset password | Rocketadmin',
+			}),
+		];
+
 export const routes: RouteRecordRaw[] = [
 	{ path: '/', redirect: '/connections-list' },
 	page('/setup', 'setup', { setup: true, title: 'Setup | Rocketadmin' }),
 	page('/login', 'login', { guestOnly: true, configuration: true, title: 'Login | Rocketadmin' }),
-	page('/forget-password', 'forget-password', { title: 'Request password | Rocketadmin' }),
-	page('/external/user/password/reset/verify/:verificationToken', 'password-reset', {
-		title: 'Reset password | Rocketadmin',
-	}),
+	...passwordRecoveryRoutes,
 	page('/external/user/email/verify/:verificationToken', 'email-verification', {
 		title: 'Email verification | Rocketadmin',
 	}),
@@ -79,6 +86,7 @@ export const routes: RouteRecordRaw[] = [
 	{ path: '/upgrade', redirect: '/connections-list' },
 	{ path: '/upgrade/payment', redirect: '/connections-list' },
 	{ path: '/subscription/success', redirect: '/connections-list' },
+	{ path: '/zapier', redirect: '/connections-list' },
 	page('/auto-configure/:connectionId', 'auto-configure', { ...auth, title: 'Auto-configure | Rocketadmin' }),
 	page('/edit-db/:connectionId', 'edit-db', auth),
 	page('/edit-database-schema/:connectionId', 'edit-database-schema', {
@@ -94,7 +102,6 @@ export const routes: RouteRecordRaw[] = [
 	page('/dashboard/:connectionId/:tableName/settings', 'table-settings', { ...auth, hideFooter: true }),
 	page('/dashboard/:connectionId/:tableName/actions', 'table-actions', { ...auth, hideFooter: true }),
 	page('/permissions/:connectionId', 'permissions', auth),
-	page('/zapier', 'zapier', auth),
 	page('/panels/:connectionId', 'panels', { ...auth, title: 'Saved Queries | Rocketadmin' }),
 	page('/panels/:connectionId/new', 'panel-new', { ...auth, title: 'Create Query | Rocketadmin', hideFooter: true }),
 	page('/panels/:connectionId/:queryId', 'panel-edit', {

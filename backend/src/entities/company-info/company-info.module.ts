@@ -125,22 +125,22 @@ import { VerifyInviteUserInCompanyAndConnectionGroupUseCase } from './use-cases/
 })
 export class CompanyInfoModule implements NestModule {
 	public configure(consumer: MiddlewareConsumer): void {
-		consumer.apply(AuthMiddleware).forRoutes(
-			{ path: '/company/user/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/my', method: RequestMethod.GET },
-			{ path: '/company/my', method: RequestMethod.DELETE },
-			{ path: '/company/my/full', method: RequestMethod.GET },
-			{ path: '/company/users/:companyId', method: RequestMethod.GET },
-			{ path: '/company/:companyId/user/:userId', method: RequestMethod.DELETE },
-			{ path: '/company/invitation/revoke/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/name/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/users/roles/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/2fa/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/users/suspend/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/users/unsuspend/:companyId', method: RequestMethod.PUT },
-			{ path: '/company/connections/display/', method: RequestMethod.PUT },
-			// TEMPORARY (plan 46): empty white-label answer for the not-yet-updated Angular shell.
-			{ path: '/company/white-label-properties/:companyId', method: RequestMethod.GET },
-		);
+		consumer
+			.apply(AuthMiddleware)
+			.forRoutes(
+				{ path: '/company/user/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/my', method: RequestMethod.GET },
+				{ path: '/company/my', method: RequestMethod.DELETE },
+				{ path: '/company/my/full', method: RequestMethod.GET },
+				{ path: '/company/users/:companyId', method: RequestMethod.GET },
+				{ path: '/company/:companyId/user/:userId', method: RequestMethod.DELETE },
+				{ path: '/company/invitation/revoke/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/name/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/users/roles/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/2fa/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/users/suspend/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/users/unsuspend/:companyId', method: RequestMethod.PUT },
+				{ path: '/company/connections/display/', method: RequestMethod.PUT },
+			);
 	}
 }

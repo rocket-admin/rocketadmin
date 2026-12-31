@@ -6,7 +6,7 @@ Guidance for working in the RocketAdmin web app: Vue 3, Vite, Pinia, vue-router 
 
 ```bash
 pnpm install
-pnpm dev              # mode `development`, proxies /api to app.rocketadmin.com
+pnpm dev              # mode `development`, proxies /api to rocket.sitenova.com
 pnpm dev:saas         # mode `saas`
 pnpm build            # self-hosted (`production`)
 pnpm build:saas       # SaaS (`saas-production`, index.saas.html)
@@ -39,7 +39,7 @@ Before you finish a change, run `pnpm lint`, `pnpm typecheck` and `pnpm test:ci`
 - **Styling:** scoped plain CSS with BEM class names. Colours come only from the semantic `--color-*` variables in `src/assets/theme.css`, never `--palette-*` or hex. Spacing, size and radius use the token scale. `src/__tests__/design-tokens.spec.ts` fails on hex colours and raw `font-size`/`gap`/`padding` values. The dark theme swaps the same semantic variables, so components need no dark-specific CSS.
 - **Table links** go through `tablePagePath()` (`src/lib/table-url.ts`), which encodes table names the way the old Angular router did.
 - **Tests:** Vitest with `@vue/test-utils`, in a `*.spec.ts` file next to the code. Test behaviour: stores, the API client, guards, validators and widgets. Mock stores as typed `Partial<…>` objects, never with `as any`. Write Storybook stories (`*.stories.ts`) for UI primitives and widgets.
-- **Analytics and monitoring:** `src/lib/monitoring.ts` sets up Sentry (SaaS builds only), PostHog (SaaS production only) and Amplitude. Report events through `useAnalytics()` or the area's `analytics.ts`.
+- **Analytics and monitoring:** `src/lib/monitoring.ts` sets up Sentry (SaaS builds only) and PostHog (SaaS production only). Report events through the area's `analytics.ts`.
 
 ## Build and deploy
 

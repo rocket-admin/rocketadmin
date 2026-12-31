@@ -17,8 +17,8 @@ import {
 	useConnectionsStore,
 } from './connections';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 const permissions = vi.hoisted(() => ({
 	canI: vi.fn<(action: string, resourceType: string, resourceId: string | null) => boolean | null>(() => false),
@@ -252,12 +252,6 @@ describe('connections store', () => {
 				{ abstract: fakeError.message, details: fakeError.originalMessage },
 				[expect.objectContaining({ type: AlertActionType.Button, caption: 'Dismiss' })],
 			);
-		});
-
-		it('records the first visit for the repeat-visit conversion', async () => {
-			mockFetch(jsonResponse({ connections: [] }));
-			await useConnectionsStore().fetchConnections();
-			expect(localStorage.getItem('first_visit_time')).not.toBeNull();
 		});
 	});
 

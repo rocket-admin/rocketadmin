@@ -3,19 +3,16 @@ import { HttpException } from '@nestjs/common/exceptions/http.exception.js';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { ConnectionNotFoundException } from '../../../exceptions/custom-exceptions/connection-not-found-exception.js';
 import { MasterPasswordIncorrectException } from '../../../exceptions/custom-exceptions/master-password-incorrect-exception.js';
 import { Messages } from '../../../exceptions/text/messages.js';
 import { Constants } from '../../../helpers/constants/constants.js';
 import { Encryptor } from '../../../helpers/encryption/encryptor.js';
 import { isConnectionTypeAgent } from '../../../helpers/is-connection-entity-agent.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
 import { UpdateConnectionDs } from '../application/data-structures/update-connection.ds.js';
 import { CreatedConnectionDTO } from '../application/dto/created-connection.dto.js';
 import { ConnectionEntity } from '../connection.entity.js';
 import { buildCreatedConnectionDs } from '../utils/build-created-connection.ds.js';
-import { isTestConnectionUtil } from '../utils/is-test-connection-util.js';
 import { validateCreateConnectionData } from '../utils/validate-create-connection-data.js';
 import { IUpdateConnection } from './use-cases.interfaces.js';
 
@@ -27,7 +24,6 @@ export class UpdateConnectionUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private readonly amplitudeService: AmplitudeService,
 	) {
 		super();
 	}
@@ -36,7 +32,7 @@ export class UpdateConnectionUseCase
 		updateConnectionData: UpdateConnectionDs,
 	): Promise<Omit<CreatedConnectionDTO, 'groups'>> {
 		const {
-			update_info: { masterPwd, connectionId, authorId },
+			update_info: { masterPwd, connectionId },
 		} = updateConnectionData;
 		let { connection_parameters } = updateConnectionData;
 		await validateCreateConnectionData(updateConnectionData);
@@ -97,11 +93,6 @@ export class UpdateConnectionUseCase
 			updatedConnection.master_hash = await Encryptor.hashUserPassword(masterPwd);
 		}
 		const savedConnection = await this._dbContext.connectionRepository.saveNewConnection(updatedConnection);
-		const isTestConnection = isTestConnectionUtil(savedConnection);
-		await this.amplitudeService.formAndSendLogRecord(
-			isTestConnection ? AmplitudeEventTypeEnum.connectionUpdatedTest : AmplitudeEventTypeEnum.connectionUpdated,
-			authorId,
-		);
 		return buildCreatedConnectionDs(savedConnection, connectionToken, masterPwd);
 	}
 

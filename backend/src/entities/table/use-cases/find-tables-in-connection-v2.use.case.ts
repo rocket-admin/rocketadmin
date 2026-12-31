@@ -5,7 +5,6 @@ import * as Sentry from '@sentry/node';
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { ConnectionNotFoundException } from '../../../exceptions/custom-exceptions/connection-not-found-exception.js';
 import { ExceptionOperations } from '../../../exceptions/custom-exceptions/exception-operation.js';
 import { MasterPasswordIncorrectException } from '../../../exceptions/custom-exceptions/master-password-incorrect-exception.js';
@@ -15,10 +14,8 @@ import { Messages } from '../../../exceptions/text/messages.js';
 import { isTest as isTestEnv } from '../../../helpers/app/is-test.js';
 import { getErrorMessage } from '../../../helpers/get-error-message.js';
 import { isConnectionTypeAgent } from '../../../helpers/is-connection-entity-agent.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
 import { CedarPermissionsService } from '../../cedar-authorization/cedar-permissions.service.js';
 import { ConnectionEntity } from '../../connection/connection.entity.js';
-import { isTestConnectionUtil } from '../../connection/utils/is-test-connection-util.js';
 import { WinstonLogger } from '../../logging/winston-logger.js';
 import { ITableAndViewPermissionData } from '../../permission/permission.interface.js';
 import { FindTablesDs } from '../application/data-structures/find-tables.ds.js';
@@ -35,7 +32,6 @@ export class FindTablesInConnectionV2UseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private amplitudeService: AmplitudeService,
 		private readonly logger: WinstonLogger,
 		private readonly cedarPermissions: CedarPermissionsService,
 	) {
@@ -81,12 +77,6 @@ export class FindTablesInConnectionV2UseCase
 					connectionType: connection.type,
 				});
 			}
-			const isTest = isTestConnectionUtil(connection);
-			await this.amplitudeService.formAndSendLogRecord(
-				isTest ? AmplitudeEventTypeEnum.tableListReceivedTest : AmplitudeEventTypeEnum.tableListReceived,
-				userId,
-				{ tablesCount: tables?.length ? tables.length : 0 },
-			);
 			if (connection.saved_table_info === 0 && !connection.isTestConnection && operationResult && !isTestEnv()) {
 				saveTableInfoInDatabase(connection.id, tables, masterPwd, this._dbContext);
 			}

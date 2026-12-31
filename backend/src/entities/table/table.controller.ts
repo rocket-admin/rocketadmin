@@ -28,7 +28,6 @@ import { QueryTableName } from '../../decorators/query-table-name.decorator.js';
 import { SlugUuid } from '../../decorators/slug-uuid.decorator.js';
 import { Timeout, TimeoutDefaults } from '../../decorators/timeout.decorator.js';
 import { UserId } from '../../decorators/user-id.decorator.js';
-import { AmplitudeEventTypeEnum } from '../../enums/amplitude-event-type.enum.js';
 import { InTransactionEnum } from '../../enums/in-transaction.enum.js';
 import { ConnectionNotFoundException } from '../../exceptions/custom-exceptions/connection-not-found-exception.js';
 import { Messages } from '../../exceptions/text/messages.js';
@@ -43,7 +42,6 @@ import { isObjectEmpty } from '../../helpers/is-object-empty.js';
 import { isObjectPropertyExists } from '../../helpers/validators/is-object-property-exists-validator.js';
 import { SentryInterceptor } from '../../interceptors/sentry.interceptor.js';
 import { SuccessResponse } from '../../microservices/saas-microservice/data-structures/common-responce.ds.js';
-import { AmplitudeService } from '../amplitude/amplitude.service.js';
 import { AddRowInTableDs } from './application/data-structures/add-row-in-table.ds.js';
 import { DeleteRowFromTableDs, DeleteRowsFromTableDs } from './application/data-structures/delete-row-from-table.ds.js';
 import { DeletedRowFromTableDs } from './application/data-structures/deleted-row-from-table.ds.js';
@@ -83,7 +81,6 @@ import {
 @Injectable()
 export class TableController {
 	constructor(
-		private readonly amplitudeService: AmplitudeService,
 		@Inject(UseCaseType.FIND_TABLES_IN_CONNECTION)
 		private readonly findTablesInConnectionUseCase: IFindTablesInConnection,
 		@Inject(UseCaseType.FIND_TABLES_IN_CONNECTION_V2)
@@ -690,23 +687,15 @@ export class TableController {
 				HttpStatus.BAD_REQUEST,
 			);
 		}
-		try {
-			const inputData: GetRowByPrimaryKeyDs = {
-				connectionId: connectionId,
-				masterPwd: masterPwd,
-				primaryKey: primaryKey,
-				tableName: tableName,
-				userId: userId,
-				uncached: uncached,
-			};
-			return await this.getRowByPrimaryKeyUseCase.execute(inputData, InTransactionEnum.OFF);
-		} finally {
-			const isTest = await this._dbContext.connectionRepository.isTestConnectionById(connectionId);
-			await this.amplitudeService.formAndSendLogRecord(
-				isTest ? AmplitudeEventTypeEnum.tableRowReceivedTest : AmplitudeEventTypeEnum.tableRowReceived,
-				userId,
-			);
-		}
+		const inputData: GetRowByPrimaryKeyDs = {
+			connectionId: connectionId,
+			masterPwd: masterPwd,
+			primaryKey: primaryKey,
+			tableName: tableName,
+			userId: userId,
+			uncached: uncached,
+		};
+		return await this.getRowByPrimaryKeyUseCase.execute(inputData, InTransactionEnum.OFF);
 	}
 
 	@ApiOperation({

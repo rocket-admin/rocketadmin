@@ -3,7 +3,6 @@ import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
 import { Messages } from '../../../exceptions/text/messages.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
 import { CreateUserDs } from '../application/data-structures/create-user.ds.js';
 import { FindUserDs } from '../application/data-structures/find-user.ds.js';
 import { FoundUserDto } from '../dto/found-user.dto.js';
@@ -18,7 +17,6 @@ export class FindUserUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		readonly _amplitudeService: AmplitudeService,
 		private readonly userHelperService: UserHelperService,
 	) {
 		super();

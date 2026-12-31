@@ -102,7 +102,10 @@ export class InviteUserInCompanyAndConnectionGroupUseCase
 				foundInvitedUser.email,
 				rawToken,
 				null,
-				ValidationHelper.resolveEmailVerificationLinkBase(inputData.emailVerificationLinkBase),
+				ValidationHelper.resolveEmailVerificationLinkBase(
+					inputData.emailVerificationLinkBase,
+					Constants.EMAIL_LINK_PATHS.EMAIL_VERIFICATION,
+				),
 			);
 			if (!confirmationResult && !isSaaS()) {
 				// Self-hosted without a working SMTP server: the admin takes the full confirmation
@@ -155,7 +158,10 @@ export class InviteUserInCompanyAndConnectionGroupUseCase
 			companyId,
 			foundCompany.name,
 			null,
-			ValidationHelper.resolveEmailVerificationLinkBase(inputData.inviteLinkBase),
+			ValidationHelper.resolveEmailVerificationLinkBase(
+				inputData.inviteLinkBase,
+				`${Constants.EMAIL_LINK_PATHS.COMPANY_INVITE}/${companyId}`,
+			),
 		);
 		if (!invitationResult && !isSaaS()) {
 			// Self-hosted without a working SMTP server: the admin takes the full invitation link

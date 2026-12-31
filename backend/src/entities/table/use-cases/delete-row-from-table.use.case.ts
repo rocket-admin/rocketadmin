@@ -4,7 +4,6 @@ import { buildDAOsTableSettingsDs } from '@rocketadmin/shared-code/dist/src/help
 import AbstractUseCase from '../../../common/abstract-use.case.js';
 import { IGlobalDatabaseContext } from '../../../common/application/global-database-context.interface.js';
 import { BaseType } from '../../../common/data-injection.tokens.js';
-import { AmplitudeEventTypeEnum } from '../../../enums/amplitude-event-type.enum.js';
 import { LogOperationTypeEnum } from '../../../enums/log-operation-type.enum.js';
 import { OperationResultStatusEnum } from '../../../enums/operation-result-status.enum.js';
 import { TableActionEventEnum } from '../../../enums/table-action-event-enum.js';
@@ -15,8 +14,6 @@ import { UnknownSQLException } from '../../../exceptions/custom-exceptions/unkno
 import { Messages } from '../../../exceptions/text/messages.js';
 import { compareArrayElements } from '../../../helpers/compare-array-elements.js';
 import { getErrorMessage } from '../../../helpers/get-error-message.js';
-import { AmplitudeService } from '../../amplitude/amplitude.service.js';
-import { isTestConnectionUtil } from '../../connection/utils/is-test-connection-util.js';
 import { TableActionActivationService } from '../../table-actions/table-actions-module/table-action-activation.service.js';
 import { TableLogsService } from '../../table-logs/table-logs.service.js';
 import { DeleteRowFromTableDs } from '../application/data-structures/delete-row-from-table.ds.js';
@@ -34,7 +31,6 @@ export class DeleteRowFromTableUseCase
 	constructor(
 		@Inject(BaseType.GLOBAL_DB_CONTEXT)
 		protected _dbContext: IGlobalDatabaseContext,
-		private amplitudeService: AmplitudeService,
 		private tableLogsService: TableLogsService,
 		private tableActionActivationService: TableActionActivationService,
 	) {
@@ -153,11 +149,6 @@ export class DeleteRowFromTableUseCase
 				table_primary_key: primaryKey,
 			};
 			await this.tableLogsService.crateAndSaveNewLogUtil(logRecord);
-			const isTest = isTestConnectionUtil(connection);
-			await this.amplitudeService.formAndSendLogRecord(
-				isTest ? AmplitudeEventTypeEnum.tableRowDeletedTest : AmplitudeEventTypeEnum.tableRowDeleted,
-				userId,
-			);
 
 			const foundAddTableActions = await this._dbContext.tableActionRepository.findTableActionsWithDeleteRowEvents(
 				connectionId,

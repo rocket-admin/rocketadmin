@@ -7,8 +7,8 @@ import { AlertType } from '@/models/alert';
 import { useNotificationsStore } from '@/stores/notifications';
 import { useTableRowStore } from './table-row';
 
-vi.mock('@/environment', () => ({ environment: { apiRoot: '', saasURL: '' } }));
-vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api', saasURL: '' }) }));
+vi.mock('@/environment', () => ({ environment: { apiRoot: '' } }));
+vi.mock('@/config', () => ({ getConfig: () => ({ baseURL: '/api' }) }));
 
 const row = { id: 11, first_name: 'Yuriy', last_name: 'Datsyuk' };
 

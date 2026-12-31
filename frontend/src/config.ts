@@ -1,12 +1,10 @@
 export interface AppConfig {
 	baseURL: string;
-	saasURL: string;
 }
 
 // Same values as public/config.json, used when the runtime file is missing or broken.
 export const defaultConfig: AppConfig = {
 	baseURL: '/api',
-	saasURL: '',
 };
 
 let config: AppConfig = { ...defaultConfig };
@@ -20,7 +18,6 @@ export async function loadConfig(configUrl: string, fetchFn: typeof fetch = fetc
 		const json = (await response.json()) as Partial<AppConfig>;
 		config = {
 			baseURL: typeof json.baseURL === 'string' ? json.baseURL : defaultConfig.baseURL,
-			saasURL: typeof json.saasURL === 'string' ? json.saasURL : defaultConfig.saasURL,
 		};
 	} catch (error) {
 		console.error(`Failed to load ${configUrl}, using defaults`, error);

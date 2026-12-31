@@ -138,7 +138,6 @@ describe('ConnectionSettingsView', () => {
 		expect(trackConnectionEvent).toHaveBeenCalledWith(
 			'Connection settings: settings is created successfully',
 			expect.objectContaining({ primary_color: true, hidden_tables: false }),
-			undefined,
 		);
 		expect(connections.getConnectionSettings).toHaveBeenCalledTimes(2);
 		wrapper.unmount();

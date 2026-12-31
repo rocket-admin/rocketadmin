@@ -7,10 +7,9 @@ import { isOpen, mockSecret, openDialog } from './secretsTestUtils';
 import { toDateInputValue } from './secretUtils';
 
 const store = vi.hoisted(() => ({ updateSecret: vi.fn() }));
-const trackEvent = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn());
 vi.mock('@/stores/secrets', () => ({ useSecretsStore: () => store }));
-vi.mock('@/composables/useAnalytics', () => ({ trackEvent }));
-vi.mock('posthog-js', () => ({ default: { capture: vi.fn() } }));
+vi.mock('posthog-js', () => ({ default: { capture } }));
 
 const secretWithExpiration: Secret = { ...mockSecret, expiresAt: '2099-12-31T15:30:00Z' };
 const secretWithEncryption: Secret = { ...mockSecret, masterEncryption: true };
@@ -136,7 +135,7 @@ describe('EditSecretDialog', () => {
 				{ value: 'new-value', expiresAt: undefined },
 				undefined,
 			);
-			expect(trackEvent).toHaveBeenCalledWith('Secrets: secret updated successfully');
+			expect(capture).toHaveBeenCalledWith('Secrets: secret updated successfully');
 			await expect(dialogRef.afterClosed()).resolves.toBe(true);
 		});
 

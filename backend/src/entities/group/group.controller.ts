@@ -16,14 +16,12 @@ import { UseCaseType } from '../../common/data-injection.tokens.js';
 import { SlugUuid } from '../../decorators/slug-uuid.decorator.js';
 import { Timeout } from '../../decorators/timeout.decorator.js';
 import { UserId } from '../../decorators/user-id.decorator.js';
-import { AmplitudeEventTypeEnum } from '../../enums/amplitude-event-type.enum.js';
 import { InTransactionEnum } from '../../enums/in-transaction.enum.js';
 import { Messages } from '../../exceptions/text/messages.js';
 import { GroupEditGuard } from '../../guards/group-edit.guard.js';
 import { GroupReadGuard } from '../../guards/group-read.guard.js';
 import { Cacher } from '../../helpers/cache/cacher.js';
 import { SentryInterceptor } from '../../interceptors/sentry.interceptor.js';
-import { AmplitudeService } from '../amplitude/amplitude.service.js';
 import { FoundUserInGroupDs } from '../user/application/data-structures/found-user-in-group.ds.js';
 import { AddUserInGroupDs, AddUserInGroupWithSaaSDs } from './application/data-sctructures/add-user-in-group.ds.js';
 import { AddedUserInGroupDs } from './application/data-sctructures/added-user-in-group.ds.js';
@@ -62,7 +60,6 @@ export class GroupController {
 		private readonly deleteGroupUseCase: IDeleteGroup,
 		@Inject(UseCaseType.UPDATE_GROUP_TITLE)
 		private readonly updateGroupTitleUseCase: IUpdateGroupTitle,
-		private readonly amplitudeService: AmplitudeService,
 	) {}
 
 	@ApiOperation({ summary: 'Find all user groups' })
@@ -73,11 +70,7 @@ export class GroupController {
 	})
 	@Get('groups')
 	async findAll(@UserId() userId: string): Promise<FoundUserGroupsDs> {
-		try {
-			return await this.findAllUserGroupsUseCase.execute(userId, InTransactionEnum.OFF);
-		} finally {
-			await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.groupListReceived, userId);
-		}
+		return await this.findAllUserGroupsUseCase.execute(userId, InTransactionEnum.OFF);
 	}
 
 	@ApiOperation({ summary: 'Find all users in group' })
@@ -88,15 +81,8 @@ export class GroupController {
 	})
 	@UseGuards(GroupReadGuard)
 	@Get('group/users/:groupId')
-	async findAllUsersInGroup(
-		@UserId() userId: string,
-		@SlugUuid('groupId') groupId: string,
-	): Promise<Array<FoundUserInGroupDs>> {
-		try {
-			return await this.findAllUsersInGroupUseCase.execute(groupId, InTransactionEnum.OFF);
-		} finally {
-			await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.groupUserListReceived, userId);
-		}
+	async findAllUsersInGroup(@SlugUuid('groupId') groupId: string): Promise<Array<FoundUserInGroupDs>> {
+		return await this.findAllUsersInGroupUseCase.execute(groupId, InTransactionEnum.OFF);
 	}
 
 	@ApiOperation({ summary: 'Add user in company and group in company' })
@@ -127,11 +113,7 @@ export class GroupController {
 			userSaasRole: role,
 			inviterId: userId,
 		};
-		try {
-			return await this.addUserInGroupUseCase.execute(inputData, InTransactionEnum.ON);
-		} finally {
-			await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.groupUserAdded, groupId);
-		}
+		return await this.addUserInGroupUseCase.execute(inputData, InTransactionEnum.ON);
 	}
 
 	@ApiOperation({ summary: 'Delete group' })
@@ -142,12 +124,8 @@ export class GroupController {
 	})
 	@UseGuards(GroupEditGuard)
 	@Delete('/group/:groupId')
-	async delete(@SlugUuid('groupId') groupId: string, @UserId() userId: string): Promise<DeletedGroupResultDs> {
-		try {
-			return await this.deleteGroupUseCase.execute(groupId, InTransactionEnum.ON);
-		} finally {
-			await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.groupDeleted, userId);
-		}
+	async delete(@SlugUuid('groupId') groupId: string): Promise<DeletedGroupResultDs> {
+		return await this.deleteGroupUseCase.execute(groupId, InTransactionEnum.ON);
 	}
 
 	@ApiOperation({ summary: 'Remove user from group' })
@@ -159,20 +137,13 @@ export class GroupController {
 	})
 	@UseGuards(GroupEditGuard)
 	@Put('/group/user/delete')
-	async removeUserFromGroup(
-		@Body() userToExcludeData: DeleteUserFromGroupDTO,
-		@UserId() userId: string,
-	): Promise<RemoveUserFromGroupResultDs> {
+	async removeUserFromGroup(@Body() userToExcludeData: DeleteUserFromGroupDTO): Promise<RemoveUserFromGroupResultDs> {
 		const { email, groupId } = userToExcludeData;
 		const inputData: AddUserInGroupDs = {
 			email: email,
 			groupId: groupId,
 		};
-		try {
-			return await this.removeUserFromGroupUseCase.execute(inputData, InTransactionEnum.ON);
-		} finally {
-			await this.amplitudeService.formAndSendLogRecord(AmplitudeEventTypeEnum.groupUserRemoved, userId);
-		}
+		return await this.removeUserFromGroupUseCase.execute(inputData, InTransactionEnum.ON);
 	}
 
 	@ApiOperation({ summary: 'Update group title' })

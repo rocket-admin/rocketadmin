@@ -13,10 +13,8 @@ const company = vi.hoisted(() => ({
 	company: null as unknown,
 	members: [] as unknown[],
 	refreshingMembers: false,
-	isCustomDomain: vi.fn(() => false),
 	fetchCompany: vi.fn(),
 	fetchCompanyMembers: vi.fn(),
-	getCustomDomain: vi.fn(),
 	updateCompanyName: vi.fn(),
 	updateCompanyMemberRole: vi.fn(),
 	suspendCompanyMember: vi.fn(),
@@ -89,19 +87,17 @@ describe('CompanyView', () => {
 			reactive(company).members = mockMembers;
 			return Promise.resolve(mockMembers);
 		});
-		company.getCustomDomain.mockResolvedValue({ success: false });
 		company.updateCompanyName.mockResolvedValue(undefined);
 		company.updateCompanyMemberRole.mockResolvedValue({});
 		company.suspendCompanyMember.mockResolvedValue({});
 		user.currentUser = { email: 'admin0@test.com' };
 	});
 
-	it('loads the company, then its members and custom domain', async () => {
+	it('loads the company, then its members', async () => {
 		const { wrapper } = await mountPage();
 
 		expect(company.fetchCompany).toHaveBeenCalled();
 		expect(company.fetchCompanyMembers).toHaveBeenCalledWith('company-12345678');
-		expect(company.getCustomDomain).toHaveBeenCalledWith('company-12345678');
 		expect(document.title).toBe('Company settings | Rocketadmin');
 		expect(wrapper.text()).toContain('My company company settings');
 		wrapper.unmount();
